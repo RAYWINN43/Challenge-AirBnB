@@ -35,6 +35,8 @@ const LIN = readJSON("data/gold/_lineage.json", {
 });
 const MANIFEST = readCSV("data/bronze/manifest.csv");
 const QUALITY = readCSV("reports/data_quality.csv");
+const CONF = readJSON("reports/price_band_confusion.json", { exact: 62.6, within_one: 97.7,
+  under: 18.6, over: 18.8 });
 const IMPORTANCE = readCSV("reports/feature_importance.csv")
   .map((r) => ({ name: r[""], gain: Number(r.gain) }));
 
@@ -221,46 +223,70 @@ pres.addSection({ title: section });
     + "plan : données, modèle, puis mise en production.");
 }
 
-// ================================================================== 2 · démarche
+// ================================================================== 2 · architecture
 {
-  const s = contentSlide("Démarche", "Le bon prix, sur des annonces jamais vues",
-    "Le besoin : un hôte qui publie une annonce ne sait pas quel prix fixer. Trop cher, il ne loue "
-    + "pas ; pas assez, il perd de l'argent. C'est une régression sur le prix par nuit. Métrique "
-    + "principale : la MAE en euros ; on la complète par l'erreur relative médiane, car 20 € "
-    + "d'erreur n'ont pas le même sens à 60 € et à 600 €. Puis le pipeline : chaque bloc est un "
-    + "module de src/airbnb et une cible du Makefile ; tout se reproduit en une commande. Ouvrir "
-    + "le Makefile et configs/config.yaml.");
-  const steps = [
-    ["Collecte", "198 snapshots"], ["Médaillon", "bronze → gold"],
-    ["Variables", "voisinage, hôte"], ["Modèles", "9 modèles"],
-    ["Serving", "API · App · Kafka"], ["MLOps", "MLflow · CI"],
+  const s = contentSlide("Démarche", "Architecture du projet",
+    "Le besoin : un hôte ne sait pas quel prix afficher ; c'est une régression sur le prix par "
+    + "nuit, mesurée en euros (MAE) et en pourcentage (erreur médiane), toujours sur des annonces "
+    + "jamais vues. L'architecture se lit en serpentin. Données : download.py découvre les 198 "
+    + "snapshots d'Inside Airbnb, puis les couches Bronze, Silver et Gold. Modèle : les variables "
+    + "de voisinage et d'hôte sont calculées hors-fold, neuf modèles sont entraînés et suivis "
+    + "dans MLflow, et le tout est figé dans un seul objet PricePredictor. Production : ce même "
+    + "objet sert l'API FastAPI, l'application Streamlit et le consumer Kafka ; Prometheus, "
+    + "Grafana et le calcul de dérive surveillent le modèle. En bas, GitHub Actions teste chaque "
+    + "modification et relance le pipeline chaque mois ; docker compose lance toute la pile. "
+    + "Chaque bloc est un module de src/airbnb et une cible du Makefile.");
+  const lanes = [
+    ["DONNÉES", [["Inside Airbnb", "198 snapshots"], ["Bronze", "archives brutes"],
+      ["Silver", "nettoyé, contrôlé"], ["Gold", "table du modèle"]], "→"],
+    ["MODÈLE", [["PricePredictor", "model.joblib"], ["MLflow", "suivi · registre"],
+      ["Entraînement", "9 modèles · Optuna"], ["Variables", "voisinage · hôte"]], "←"],
+    ["PRODUCTION", [["API FastAPI", "/predict"], ["Web App", "Streamlit"],
+      ["Kafka", "flux temps réel"], ["Monitoring", "Prometheus · dérive"]], "→"],
   ];
-  const gap = 0.3;
-  const w = (CW - gap * 5) / 6;
-  steps.forEach(([t, d], i) => {
-    const x = X0 + i * (w + gap);
-    const hl = i === 3;
-    card(s, x, 1.95, w, 2.2, hl ? C.accent1 : C.background2, `étape ${t}`);
-    badge(s, x + 0.25, 2.2, i + 1, hl ? C.text1 : C.accent1, 0.45);
-    text(s, t, { x: x + 0.25, y: 2.95, w: w - 0.4, h: 0.4, fontSize: 18, bold: true,
-      color: hl ? C.background1 : C.text1 });
-    text(s, d, { x: x + 0.25, y: 3.4, w: w - 0.35, h: 0.4, fontSize: 14,
-      color: hl ? C.background1 : C.text2 });
+  const lx = X0 + 1.75;
+  const gap = 0.45;
+  const bw = (W - X0 - lx - 3 * gap) / 4;
+  const bh = 1.0;
+  const ys = [1.8, 3.2, 4.6];
+  lanes.forEach(([name, boxes, dir], r) => {
+    const y = ys[r];
+    text(s, name, { x: X0, y, w: 1.6, h: bh, fontSize: 13, bold: true, color: C.accent1,
+      charSpacing: 1.5, valign: "middle" });
+    boxes.forEach(([t, d], i) => {
+      const x = lx + i * (bw + gap);
+      const hl = t === "PricePredictor";
+      card(s, x, y, bw, bh, hl ? C.accent1 : C.background2, t);
+      text(s, t, { x: x + 0.25, y: y + 0.14, w: bw - 0.4, h: 0.38, fontSize: 16, bold: true,
+        color: hl ? C.background1 : C.text1 });
+      text(s, d, { x: x + 0.25, y: y + 0.52, w: bw - 0.35, h: 0.36, fontSize: 14,
+        color: hl ? C.background1 : C.text2 });
+      if (i < 3 && !(r === 2 && i < 2)) {
+        text(s, dir, { x: x + bw, y: y + 0.27, w: gap, h: 0.5, fontSize: 22, bold: true,
+          color: C.text2, align: "center", valign: "middle" });
+      }
+    });
+    if (r === 2) {
+      [0, 1].forEach((i) => text(s, "·", { x: lx + i * (bw + gap) + bw, y: y + 0.27, w: gap,
+        h: 0.5, fontSize: 22, color: C.text2, align: "center", valign: "middle" }));
+    }
   });
+  // passages entre les couloirs : Gold ↓ Variables (à droite), PricePredictor ↓ usages (à gauche)
+  s.addText("↓", { isTextBox: true, x: lx + 3 * (bw + gap) + bw / 2 - 0.25, y: ys[0] + bh,
+    w: 0.5, h: 0.4, margin: 0, fontSize: 20, bold: true, color: C.text2, align: "center",
+    valign: "middle" });
+  s.addText("↓", { isTextBox: true, x: lx + bw / 2 - 0.25, y: ys[1] + bh, w: 0.5, h: 0.4,
+    margin: 0, fontSize: 20, bold: true, color: C.text2, align: "center", valign: "middle" });
 
-  const kpi = [["MAE", "erreur moyenne en €"], ["Erreur médiane", "écart relatif, en %"],
-    ["R²", "variance expliquée"]];
-  const kw = (CW - 2 * 0.3) / 3;
-  kpi.forEach(([t, d], i) => {
-    const x = X0 + i * (kw + 0.3);
-    text(s, t, { x, y: 4.5, w: kw, h: 0.45, fontSize: 20, bold: true, color: C.accent1 });
-    text(s, d, { x, y: 4.95, w: kw, h: 0.4, fontSize: 15, color: C.text2 });
-  });
-
-  card(s, X0, 5.7, CW, 1.0, C.text1, "commandes");
-  text(s, "make data  →  make build  →  make train  →  make app", { x: X0 + 0.4, y: 5.7,
-    w: CW - 0.8, h: 1.0, fontSize: 17, bold: true, fontFace: "Courier New",
-    color: C.background1, valign: "middle" });
+  card(s, X0, 5.95, CW, 0.8, C.text1, "CI/CD");
+  text(s, [
+    { text: "GitHub Actions", options: { bold: true, color: C.background1 } },
+    { text: "   CI : ruff, 14 tests, build Docker  ·  réentraînement mensuel  ·  ",
+      options: { color: ON_DARK } },
+    { text: "docker compose up", options: { bold: true, color: C.background1,
+      fontFace: "Courier New" } },
+    { text: " : toute la pile", options: { color: ON_DARK } },
+  ], { x: X0 + 0.35, y: 5.95, w: CW - 0.7, h: 0.8, fontSize: 15, valign: "middle" });
 }
 
 // ================================================================== 3 · données
@@ -432,119 +458,136 @@ pres.addSection({ title: section });
 
 // ================================================================== 7 · modèles
 {
-  const s = contentSlide("05 · Modèles", "De la régression linéaire à l'ensemble",
-    "La progression. La régression linéaire simple du sujet, prix selon la capacité, n'explique "
-    + "presque rien : à peine mieux que la médiane. La régression multiple fait beaucoup mieux. "
-    + "Les arbres captent les interactions entre localisation, type et capacité. Optuna règle "
-    + "LightGBM ; l'ensemble combine CatBoost (0,52), LightGBM (0,34) et XGBoost (0,14), poids "
-    + "appris par moindres carrés non négatifs sur la validation. Ouvrir MLflow pour montrer les "
-    + "runs.");
-  const models = [
-    ["Médiane (réf.)", M.baseline_median.mae], ["Rég. linéaire simple", M.linreg_simple.mae],
-    ["Rég. linéaire multiple", M.linreg_multiple.mae], ["Random Forest", M.random_forest.mae],
-    ["XGBoost", M.xgboost.mae], ["LightGBM", M.lgbm_default.mae],
-    ["LightGBM + Optuna", M.lightgbm.mae], ["CatBoost", M.catboost.mae], ["Ensemble", ENS.mae],
-  ];
-  s.addChart(pres.charts.BAR, [{ name: "MAE (€)", labels: models.map((m) => m[0]),
-    values: models.map((m) => Math.round(m[1] * 10) / 10) }], {
-    x: X0 - 0.1, y: 1.75, w: 8.3, h: 5.05, barDir: "bar", barGapWidthPct: 35,
-    chartColors: models.map((m, i) => (i === models.length - 1 ? HEX.accent1 : GREY_BAR)),
-    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\" €\"",
-    valAxisHidden: true, catAxisOrientation: "maxMin", showTitle: true,
-    title: "Erreur moyenne (MAE) sur le test", ...AXIS,
-  });
-  const x = 8.95;
+  const s = contentSlide("05 · Modèles", "Quel modèle choisir ?",
+    "La matrice compare les neuf modèles sur cinq critères ; plus la case est foncée, meilleur est "
+    + "le modèle. La régression linéaire simple du sujet n'explique presque rien. La régression "
+    + "multiple fait beaucoup mieux, les arbres encore mieux car ils captent les interactions entre "
+    + "localisation, type et capacité. Optuna règle LightGBM. L'ensemble, CatBoost 0,52, LightGBM "
+    + "0,34 et XGBoost 0,14, poids appris par moindres carrés non négatifs, est premier sur les "
+    + "cinq critères. Le gain sur CatBoost seul est modeste, 0,4 €, mais gratuit en production. "
+    + "Ouvrir MLflow pour montrer les runs.");
+  image(s, "reports/figures/09_model_matrix.png", X0, 1.8, 8.6, 4.95,
+    "Matrice de comparaison des modèles sur le jeu de test");
+  const x = 9.55;
   const w = W - X0 - x;
-  stat(s, x, 1.95, w, eur(M.linreg_simple.mae), "régression simple", C.text2, 40);
-  stat(s, x, 3.55, w, eur(M.linreg_multiple.mae), "régression multiple", C.accent6, 40);
-  stat(s, x, 5.15, w, eur(ENS.mae), "ensemble final", C.accent1, 40);
+  card(s, x, 1.85, w, 4.85, C.background2, "pourquoi l'ensemble");
+  text(s, "Pourquoi l'ensemble", { x: x + 0.3, y: 2.05, w: w - 0.5, h: 0.4, fontSize: 17,
+    bold: true });
+  const why = [["1er", "sur les 5 critères"], [eur(M.linreg_simple.mae - ENS.mae, 1).replace("-", ""),
+    "de moins que la régression simple"], ["< 1 ms", "par annonce en production"]];
+  why.forEach(([v, l], i) => {
+    const y = 2.65 + i * 1.3;
+    text(s, v, { x: x + 0.3, y, w: w - 0.5, h: 0.6, fontSize: 30, bold: true,
+      color: i === 0 ? C.accent1 : C.text1 });
+    text(s, l, { x: x + 0.3, y: y + 0.6, w: w - 0.5, h: 0.4, fontSize: 14, color: C.text2 });
+  });
 }
 
 // ================================================================== 8 · résultats
 {
-  const s = contentSlide("06 · Résultats", "Résultats sur des annonces jamais vues",
-    "Lire les chiffres : 16 % d'erreur médiane, 59 % des prédictions à moins de 20 % du prix "
-    + "réel. Par ville, Paris a la plus grande erreur en euros parce que ses prix sont plus élevés, "
-    + "mais en pourcentage les quatre villes sont proches. À droite, le test du futur : sur "
-    + "décembre 2026, jamais vu, l'erreur médiane est de 14 %, et de 19 % pour les annonces "
-    + "publiées après l'entraînement, le vrai cas d'usage de l'hôte qui publie son logement. "
-    + "Montrer la page Performance de l'application.");
-  const st = [
-    [pct(ENS.mdape), "erreur médiane"], [pct(ENS.within_20pct, 0), "à ±20 % du prix réel"],
-    [eur(ENS.mae), "erreur moyenne"], [fr(ENS.r2, 2), "R²"],
+  const s = contentSlide("06 · Résultats", "Les résultats, dans l'application",
+    "Montrer la page Performance de l'application en direct. Sur les annonces du test, jamais "
+    + `vues, l'erreur médiane est de ${pct(ENS.mdape)}. La matrice de confusion découpe les prix `
+    + "en six tranches et compare la tranche réelle à la tranche prédite ; chaque ligne se lit : "
+    + "parmi les annonces réellement dans cette tranche, où le modèle les place. "
+    + `${pct(CONF.exact)} sont dans la bonne tranche et ${pct(CONF.within_one)} à une tranche `
+    + "près : les grosses erreurs sont rares. Test du futur : sur décembre 2026, jamais vu, 14 % "
+    + "d'erreur médiane, et 19 % pour les annonces publiées après l'entraînement, le vrai cas de "
+    + "l'hôte qui publie son logement. Par ville, Paris a la plus grande erreur en euros mais les "
+    + "quatre villes sont proches en pourcentage. Enfin, la régression déséquilibrée : le "
+    + "déséquilibre existe aussi en régression, quand certaines valeurs de la cible sont rares. "
+    + "Les deux tiers des annonces coûtent entre 50 et 200 €, seules 4,8 % dépassent 500 € ; le "
+    + "biais médian passe de +20 % sous 50 € à -20 % au-delà de 500 €. Ce qu'on a fait : cible en "
+    + "log, erreur suivie par tranche. Pistes : pondérer les prix rares, stratifier le split, "
+    + "SMOGN, prédire des quantiles. Une partie du biais vient aussi des photos et du standing, "
+    + "absents des données.");
+  image(s, "report/figures/app_confusion.png", X0, 1.75, 4.1, 5.0,
+    "Matrice de confusion par tranche de prix, page Performance de l'application");
+  const x = X0 + 4.45;
+  const w = W - X0 - x;
+  const sts = [
+    [pct(ENS.mdape), "erreur médiane (test)", C.accent1],
+    [pct(CONF.exact), "dans la bonne tranche", C.text1],
+    [pct(CONF.within_one), "à une tranche près", C.text1],
   ];
-  const gap = 0.25;
-  const w = (CW - 3 * gap) / 4;
-  st.forEach(([v, l], i) => {
-    const x = X0 + i * (w + gap);
-    text(s, v, { x, y: 1.75, w, h: 0.7, fontSize: 36, bold: true,
-      color: i === 0 ? C.accent1 : C.text1 });
-    text(s, l, { x, y: 2.45, w, h: 0.35, fontSize: 14, color: C.text2 });
-  });
-
-  const by = ENS.by_city;
-  s.addChart(pres.charts.BAR, [{ name: "Erreur médiane (%)",
-    labels: CITY_ORDER.map((c) => CITY[c].label),
-    values: CITY_ORDER.map((c) => Math.round(by[c].mdape * 10) / 10) }], {
-    x: X0 - 0.1, y: 3.1, w: 6.6, h: 3.65, barDir: "col", barGapWidthPct: 55,
-    chartColors: CITY_ORDER.map((c) => CITY[c].hex), showValue: true,
-    dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\" %\"", valAxisHidden: true,
-    valAxisMinVal: 0, valAxisMaxVal: 20, showTitle: true,
-    title: "Erreur médiane par ville", ...AXIS,
-  });
-
-  const fx = 7.1;
-  const fw = W - X0 - fx;
-  text(s, "Test du futur : décembre 2026", { x: fx, y: 3.15, w: fw, h: 0.4, fontSize: 16,
-    bold: true });
-  const fut = [
-    [pct(FUT.mdape), `toutes les annonces (${int(M.temporal.n_future)})`, C.text1, C.background1,
-      ON_DARK],
-    [pct(NEW.mdape), `annonces nouvelles (${int(M.temporal.n_future_new)})`, C.background2,
-      C.text1, C.text2],
-  ];
-  fut.forEach(([v, l, fill, ink, sub], i) => {
-    const y = 3.7 + i * 1.55;
-    card(s, fx, y, fw, 1.4, fill, l);
-    text(s, v, { x: fx + 0.4, y, w: 2.4, h: 1.4, fontSize: 34, bold: true, color: C.accent1,
-      valign: "middle" });
-    text(s, l, { x: fx + 2.8, y, w: fw - 3.1, h: 1.4, fontSize: 15, color: sub,
-      valign: "middle" });
-  });
+  const sw = (w - 0.5) / 3;
+  sts.forEach(([v, l, col], i) => stat(s, x + i * (sw + 0.25), 1.75, sw, v, l, col, 32));
+  image(s, "report/figures/app_futur.png", x, 3.0, w, 2.8,
+    "Test du futur et erreur par ville, page Performance de l'application");
+  card(s, x, 5.95, w, 0.8, C.background2, "régression déséquilibrée");
+  text(s, [{ text: "Régression déséquilibrée : ", options: { bold: true } },
+    { text: "+20 % sous 50 €, −20 % au-delà de 500 €", options: { color: C.text2 } }],
+  { x: x + 0.3, y: 5.95, w: w - 0.5, h: 0.8, fontSize: 15, valign: "middle" });
 }
 
-// ================================================================== 9 · production
+// ================================================================== 9 · architecture de l'application
 section = "Production";
 pres.addSection({ title: section });
 {
-  const s = contentSlide("07 · Mise en production", "Un modèle, trois usages, en temps réel",
-    "PricePredictor contient la préparation, les encodeurs et les modèles : l'API, l'application "
+  const s = contentSlide("07 · Mise en production", "Architecture de l'application",
+    "Un seul objet, PricePredictor, contient la préparation, les encodeurs et les modèles : l'API "
     + "et le consumer Kafka appellent le même predict, donc aucun écart entre entraînement et "
-    + "production. Démo : Swagger sur /docs, puis l'application : estimer un T2 à Paris, changer "
-    + "le quartier, lire l'explication et les comparables. Puis le streaming : make stream-local. "
-    + "Le producer rejoue les annonces de décembre, le consumer les score par micro-lots, publie "
-    + "sur Kafka, stocke en SQLite et expose ses métriques à Prometheus. L'erreur du flux, "
-    + `${eur(DRIFT.current_mae || 43.5)}, est cohérente avec le test du futur.`);
-  const lw = 5.0;
-  card(s, X0, 1.85, lw, 1.05, C.accent1, "PricePredictor");
-  text(s, "PricePredictor", { x: X0 + 0.35, y: 1.85, w: lw - 0.7, h: 1.05, fontSize: 20,
-    bold: true, color: C.background1, valign: "middle" });
-  const uses = [["API FastAPI", "/predict"], ["Web App", "Streamlit"], ["Streaming", "Kafka"]];
-  uses.forEach(([t, d], i) => {
-    const y = 3.1 + i * 0.95;
-    text(s, "↳", { x: X0, y, w: 0.45, h: 0.8, fontSize: 22, color: C.accent1, bold: true,
-      valign: "middle", align: "center" });
-    card(s, X0 + 0.5, y, lw - 0.5, 0.8, C.background2, t);
-    text(s, [{ text: t, options: { bold: true } },
-      { text: `   ${d}`, options: { color: C.text2 } }],
-    { x: X0 + 0.8, y, w: lw - 1.0, h: 0.8, fontSize: 16, valign: "middle" });
+    + "production. Interface : l'utilisateur ouvre l'application Streamlit, qui appelle l'API "
+    + "FastAPI sur /predict ; démo avec Swagger sur /docs puis l'estimation d'un T2 à Paris. "
+    + "Streaming : le producer rejoue les annonces de décembre 2026 sur Redpanda, compatible "
+    + "Kafka ; le consumer les score par micro-lots, publie sur le topic price-predictions et "
+    + "stocke en SQLite, que la page Streaming affiche en direct ; démo avec make stream-local. "
+    + `L'erreur du flux, ${eur(DRIFT.current_mae || 43.5)}, est cohérente avec le test du futur, `
+    + "pour moins d'une milliseconde par annonce. Supervision : Prometheus collecte les métriques "
+    + "de l'API et du consumer, Grafana les affiche, MLflow garde l'historique des modèles. Tout "
+    + "se lance avec docker compose up.");
+  const lanes = [
+    ["INTERFACE", [["Navigateur", "utilisateur"], ["Web App", "Streamlit :8501"],
+      ["API FastAPI", ":8000 · /predict"]]],
+    ["STREAMING", [["Producer", "annonces déc. 2026"], ["Redpanda", "Kafka :9092"],
+      ["Consumer", "micro-lots → SQLite"]]],
+  ];
+  const lx = X0 + 1.75;
+  const gap = 0.45;
+  const bw = (W - X0 - lx - 3 * gap) / 4;
+  const bh = 1.0;
+  const ys = [1.8, 3.2, 4.6];
+  lanes.forEach(([name, boxes], r) => {
+    const y = ys[r];
+    text(s, name, { x: X0, y, w: 1.6, h: bh, fontSize: 13, bold: true, color: C.accent1,
+      charSpacing: 1.5, valign: "middle" });
+    boxes.forEach(([t, d], i) => {
+      const x = lx + i * (bw + gap);
+      card(s, x, y, bw, bh, C.background2, t);
+      text(s, t, { x: x + 0.25, y: y + 0.14, w: bw - 0.4, h: 0.38, fontSize: 16, bold: true });
+      text(s, d, { x: x + 0.25, y: y + 0.52, w: bw - 0.35, h: 0.36, fontSize: 14,
+        color: C.text2 });
+      arrow(s, x + bw, y + 0.27, gap, C.text2);
+    });
   });
-  const sts = [[eur(DRIFT.current_mae || 43.5), "erreur du flux"], ["0,4 ms", "par annonce"]];
-  sts.forEach(([v, l], i) => stat(s, X0 + i * 2.6, 5.95 - 0.1, 2.4, v, l,
-    i === 0 ? C.accent1 : C.text1, 26));
-  const ix = X0 + lw + 0.45;
-  image(s, "report/figures/app_estimation.png", ix, 1.85, W - X0 - ix, 4.9,
-    "Page Estimer un prix de l'application");
+  // le modèle, partagé par l'API et le consumer
+  const px = lx + 3 * (bw + gap);
+  card(s, px, ys[0], bw, ys[1] + bh - ys[0], C.accent1, "PricePredictor");
+  text(s, "PricePredictor", { x: px + 0.25, y: ys[0] + 0.75, w: bw - 0.4, h: 0.4, fontSize: 17,
+    bold: true, color: C.background1 });
+  text(s, "model.joblib\nmême modèle pour\nl'API et le flux", { x: px + 0.25, y: ys[0] + 1.2,
+    w: bw - 0.35, h: 1.0, fontSize: 14, color: C.background1 });
+
+  const sup = [["Prometheus", ":9090 · métriques"], ["Grafana", ":3000 · tableaux"],
+    ["MLflow", ":5001 · registre"], ["Dérive", "PSI · drift.py"]];
+  const y = ys[2];
+  text(s, "SUPERVISION", { x: X0, y, w: 1.6, h: bh, fontSize: 13, bold: true, color: C.accent1,
+    charSpacing: 1.5, valign: "middle" });
+  sup.forEach(([t, d], i) => {
+    const x = lx + i * (bw + gap);
+    card(s, x, y, bw, bh, C.background2, t);
+    text(s, t, { x: x + 0.25, y: y + 0.14, w: bw - 0.4, h: 0.38, fontSize: 16, bold: true });
+    text(s, d, { x: x + 0.25, y: y + 0.52, w: bw - 0.35, h: 0.36, fontSize: 14, color: C.text2 });
+    if (i === 0) arrow(s, x + bw, y + 0.27, gap, C.text2);
+  });
+
+  card(s, X0, 5.95, CW, 0.8, C.text1, "docker compose");
+  text(s, [
+    { text: "docker compose up", options: { bold: true, color: C.background1,
+      fontFace: "Courier New" } },
+    { text: "   api · webapp · redpanda · producer · consumer · mlflow · prometheus · grafana",
+      options: { color: ON_DARK } },
+  ], { x: X0 + 0.35, y: 5.95, w: CW - 0.7, h: 0.8, fontSize: 15, valign: "middle" });
 }
 
 // ================================================================== 10 · MLOps

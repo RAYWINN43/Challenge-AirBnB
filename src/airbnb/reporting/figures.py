@@ -161,6 +161,110 @@ def fig_importance():
     _save(fig, "08_feature_importance.png")
 
 
+# Matrices de choix du modèle --------------------------------------------------------------
+MODELS = [("baseline_median", "Médiane (référence)"), ("linreg_simple", "Rég. linéaire simple"),
+          ("linreg_multiple", "Rég. linéaire multiple"), ("random_forest", "Random Forest"),
+          ("xgboost", "XGBoost"), ("lgbm_default", "LightGBM"),
+          ("lightgbm", "LightGBM + Optuna"), ("catboost", "CatBoost"),
+          ("ensemble", "Ensemble (choisi)")]
+# (clé, libellé, format, True si plus haut = meilleur)
+CRITERIA = [("mae", "MAE (€)", "{:.1f}", False), ("rmse", "RMSE (€)", "{:.1f}", False),
+            ("r2", "R²", "{:.2f}", True), ("mdape", "Erreur\nmédiane (%)", "{:.1f}", False),
+            ("within_20pct", "À ±20 %\n(%)", "{:.0f}", True)]
+PRICE_BANDS = [0, 50, 80, 120, 200, 350, np.inf]
+BAND_LABELS = ["< 50 €", "50–80 €", "80–120 €", "120–200 €", "200–350 €", "> 350 €"]
+HEAT = matplotlib.colors.LinearSegmentedColormap.from_list("heat", ["#ffffff", "#d9485f"])
+
+
+def _fr(txt: str) -> str:
+    return txt.replace(".", ",")
+
+
+def fig_model_matrix():
+    """Matrice modèles × critères : la couleur indique le rang (foncé = meilleur)."""
+    m = json.loads((ROOT / "reports" / "metrics.json").read_text())
+    rows = [(k, lab) for k, lab in MODELS if k in m]
+    vals = np.array([[m[k][c] for c, *_ in CRITERIA] for k, _ in rows])
+    score = np.zeros_like(vals)
+    for j, (*_, higher) in enumerate(CRITERIA):
+        col = vals[:, j]
+        lo, hi = col.min(), col.max()
+        score[:, j] = (col - lo) / (hi - lo) if higher else (hi - col) / (hi - lo)
+    # rang moyen sur les critères (1 = meilleur partout)
+    ranks = np.column_stack([pd.Series(vals[:, j]).rank(ascending=not higher).to_numpy()
+                             for j, (*_, higher) in enumerate(CRITERIA)])
+    mean_rank = ranks.mean(axis=1)
+    vals = np.column_stack([vals, mean_rank])
+    score = np.column_stack([score, 1 - (mean_rank - 1) / (len(rows) - 1)])
+    crit = CRITERIA + [("rank", "Rang\nmoyen", "{:.1f}", False)]
+
+    fig, ax = plt.subplots(figsize=(10.2, 5.6))
+    ax.imshow(score, cmap=HEAT, vmin=0, vmax=1, aspect="auto")
+    for i, (k, _) in enumerate(rows):
+        for j, (_, _, fmt, _) in enumerate(crit):
+            ax.text(j, i, _fr(fmt.format(vals[i, j])), ha="center", va="center", fontsize=11,
+                    color="white" if score[i, j] > 0.6 else INK,
+                    fontweight="bold" if k == "ensemble" else "normal")
+    ax.set_xticks(range(len(crit)), [lab for _, lab, *_ in crit], fontsize=10.5)
+    ax.axvline(len(CRITERIA) - 0.5, color="white", lw=6)
+    ax.set_yticks(range(len(rows)), [lab for _, lab in rows])
+    ax.xaxis.tick_top()
+    ax.tick_params(length=0)
+    ax.grid(False)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    best = [k for k, _ in rows].index("ensemble")
+    ax.add_patch(plt.Rectangle((-0.5, best - 0.5), len(crit), 1, fill=False, ec=INK, lw=2))
+    for lab in ax.get_yticklabels():
+        if lab.get_text().startswith("Ensemble"):
+            lab.set_fontweight("bold")
+            lab.set_color(INK)
+    ax.set_title("Matrice de comparaison des modèles (jeu de test, foncé = meilleur)",
+                 loc="left", pad=40)
+    _save(fig, "09_model_matrix.png")
+
+
+def price_band_confusion(p: pd.DataFrame) -> dict:
+    real = pd.cut(p.price, PRICE_BANDS, labels=BAND_LABELS, right=False)
+    pred = pd.cut(p.pred, PRICE_BANDS, labels=BAND_LABELS, right=False)
+    cm = pd.crosstab(real, pred, normalize="index").reindex(
+        index=BAND_LABELS, columns=BAND_LABELS, fill_value=0) * 100
+    gap = (real.cat.codes - pred.cat.codes).abs()
+    return {"bands": BAND_LABELS, "matrix": cm.round(1).values.tolist(),
+            "counts": real.value_counts().reindex(BAND_LABELS).astype(int).tolist(),
+            "exact": float((gap == 0).mean() * 100), "within_one": float((gap <= 1).mean() * 100),
+            "under": float((pred.cat.codes < real.cat.codes).mean() * 100),
+            "over": float((pred.cat.codes > real.cat.codes).mean() * 100)}
+
+
+def fig_confusion():
+    """Matrice de confusion par tranche de prix (modèle final, jeu de test)."""
+    p = pd.read_parquet(ROOT / "reports" / "test_predictions.parquet")
+    c = price_band_confusion(p)
+    (ROOT / "reports" / "price_band_confusion.json").write_text(json.dumps(c, indent=2))
+    cm = np.array(c["matrix"])
+    fig, ax = plt.subplots(figsize=(7.6, 6.2))
+    ax.imshow(cm, cmap=HEAT, vmin=0, vmax=100)
+    for i in range(len(BAND_LABELS)):
+        for j in range(len(BAND_LABELS)):
+            v = cm[i, j]
+            if v >= 1:
+                ax.text(j, i, _fr(f"{v:.0f} %"), ha="center", va="center", fontsize=11,
+                        color="white" if v > 45 else INK, fontweight="bold" if i == j else None)
+    ax.set_xticks(range(len(BAND_LABELS)), BAND_LABELS, rotation=30, ha="right")
+    ax.set_yticks(range(len(BAND_LABELS)),
+                  [f"{b}  ({n // 1000} k)" for b, n in zip(BAND_LABELS, c["counts"])])
+    ax.set_xlabel("tranche de prix prédite")
+    ax.set_ylabel("tranche de prix réelle (nombre d'annonces)")
+    ax.tick_params(length=0)
+    ax.grid(False)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_title(_fr(f"Matrice de confusion par tranche de prix\n{c['exact']:.1f} % dans la bonne "
+                     f"tranche · {c['within_one']:.1f} % à une tranche près"), loc="left")
+    _save(fig, "10_confusion_matrix.png")
+
+
 def main():
     fig_snapshots()
     fig_eda()
@@ -168,6 +272,8 @@ def main():
         fig_models()
         fig_predictions()
         fig_importance()
+        fig_model_matrix()
+        fig_confusion()
     print(f"figures -> {OUT}")
 
 

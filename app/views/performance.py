@@ -131,6 +131,62 @@ if len(pred):
         fig.update_yaxes(tickvals=[20, 50, 100, 200, 500, 1000], range=[1, 3.3])
         chart(fig, 340)
 
+# --------------------------------------------------------------------------- matrices
+CRIT = [("mae", "MAE €", 1, False), ("rmse", "RMSE €", 1, False), ("r2", "R²", 2, True),
+        ("mdape", "Méd. %", 1, False), ("within_20pct", "±20 %", 0, True)]
+BANDS = [0, 50, 80, 120, 200, 350, np.inf]
+BAND_LABELS = ["< 50 €", "50–80 €", "80–120 €", "120–200 €", "200–350 €", "> 350 €"]
+HEAT = [[0, "#ffffff"], [1, ACCENT]]
+
+left, right = st.columns([1.15, 1], gap="large")
+with left:
+    with st.container(border=True, height="stretch"):
+        st.subheader("Quel modèle choisir ?")
+        st.caption("Couleur = rang du modèle sur chaque critère (foncé = meilleur) · "
+                   "l'ensemble est premier partout")
+        vals = tab.set_index("modèle")[[k for k, *_ in CRIT]]
+        score = vals.copy()
+        for k, _, _, higher in CRIT:
+            col = vals[k]
+            score[k] = (col - col.min()) / (col.max() - col.min())
+            if not higher:
+                score[k] = 1 - score[k]
+        rank = pd.concat([vals[k].rank(ascending=not higher) for k, _, _, higher in CRIT],
+                         axis=1).mean(axis=1)
+        score["rang"] = 1 - (rank - 1) / (len(rank) - 1)
+        text = [[num(vals.iloc[i][k], d) for k, _, d, _ in CRIT] + [num(rank.iloc[i], 1)]
+                for i in range(len(vals))]
+        fig = go.Figure(go.Heatmap(
+            z=score.values, x=[lab for _, lab, *_ in CRIT] + ["Rang"], y=list(vals.index),
+            text=text, texttemplate="%{text}", colorscale=HEAT, showscale=False, xgap=2, ygap=2,
+            hovertemplate="%{y} · %{x} : %{text}<extra></extra>"))
+        fig.update_layout(yaxis=dict(autorange="reversed"), xaxis=dict(side="top", tickangle=0),
+                          margin=dict(l=0, r=0, t=30, b=0))
+        chart(fig, 400)
+
+if len(pred):
+    with right:
+        with st.container(border=True, height="stretch"):
+            st.subheader("Matrice de confusion par tranche de prix")
+            real = pd.cut(pred.price, BANDS, labels=BAND_LABELS, right=False)
+            guess = pd.cut(pred.pred, BANDS, labels=BAND_LABELS, right=False)
+            cm = pd.crosstab(real, guess, normalize="index").reindex(
+                index=BAND_LABELS, columns=BAND_LABELS, fill_value=0) * 100
+            gap = (real.cat.codes - guess.cat.codes).abs()
+            st.caption(f"{num((gap == 0).mean() * 100, 1)} % dans la bonne tranche · "
+                       f"{num((gap <= 1).mean() * 100, 1)} % à une tranche près · "
+                       "chaque ligne = 100 % des annonces de la tranche réelle")
+            fig = go.Figure(go.Heatmap(
+                z=cm.values, x=BAND_LABELS, y=BAND_LABELS, colorscale=HEAT, zmin=0, zmax=100,
+                showscale=False, xgap=2, ygap=2,
+                text=[[f"{v:.0f} %" if v >= 1 else "" for v in row] for row in cm.values],
+                texttemplate="%{text}",
+                hovertemplate="réel %{y} · prédit %{x} : %{z:.1f} %<extra></extra>"))
+            fig.update_layout(yaxis=dict(autorange="reversed", title="tranche réelle"),
+                              xaxis=dict(title="tranche prédite"),
+                              margin=dict(l=0, r=0, t=10, b=0))
+            chart(fig, 400)
+
 left, right = st.columns(2, gap="large")
 if len(pred):
     with left:

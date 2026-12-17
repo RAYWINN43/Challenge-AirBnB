@@ -617,6 +617,106 @@ indicateurs, car leurs erreurs ne sont pas parfaitement corrélées.
 \caption{Erreur moyenne sur le test, de la référence à l'ensemble.}
 \end{figure}
 
+\subsection{Choix du modèle final}
+
+La matrice de la figure~\ref{fig:matrice} réunit tous les critères en un seul tableau : chaque
+case est colorée selon le rang du modèle sur ce critère (foncé = meilleur), et la dernière
+colonne donne son rang moyen.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{../reports/figures/09_model_matrix.png}
+\caption{Matrice de comparaison des modèles sur le jeu de test.}
+\label{fig:matrice}
+\end{figure}
+
+\begin{keybox}[Pourquoi l'ensemble ?]
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Il est premier sur les cinq critères} (rang moyen 1,0) : MAE, RMSE, R², erreur
+        médiane et part des prédictions à $\pm$\pct{20}.
+  \item \textbf{Le gain sur le meilleur modèle seul} (CatBoost) est modeste,
+        \eur{0,4} de MAE, mais il ne coûte rien en production : la prédiction prend moins
+        d'une milliseconde par annonce.
+  \item \textbf{Il est plus robuste} : les trois modèles se trompent sur des annonces en partie
+        différentes, et la moyenne pondérée lisse ces erreurs.
+  \item \textbf{Contrepartie} : trois modèles à entraîner et à maintenir (46 Mo). Si la
+        simplicité primait, CatBoost seul serait un choix défendable, à \eur{0,4} près.
+\end{itemize}
+\end{keybox}
+
+\subsection{Matrice de confusion par tranche de prix}
+
+Une matrice de confusion s'applique d'ordinaire à une classification. Pour la lire sur une
+régression, nous découpons les prix en six tranches et comparons la tranche réelle de chaque
+annonce du test à la tranche prédite (figure~\ref{fig:confusion}). Chaque ligne est normalisée :
+elle se lit comme « parmi les annonces réellement dans cette tranche, quelle part le modèle
+place-t-il dans chaque tranche ».
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../reports/figures/10_confusion_matrix.png}
+\caption{Matrice de confusion par tranche de prix (modèle final, 195\,093 annonces du test).}
+\label{fig:confusion}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{\pct{62,6} des annonces} tombent dans la bonne tranche, et \textbf{\pct{97,7}}
+        dans la bonne tranche ou une tranche voisine : les grosses erreurs sont rares.
+  \item Les erreurs sont \textbf{équilibrées} : \pct{18,6} des annonces sont placées une tranche
+        trop bas, \pct{18,8} une tranche trop haut.
+  \item Aux extrêmes, le modèle \textbf{ramène les prix vers le centre} : \pct{39} des annonces à
+        moins de \eur{50} sont estimées entre \eur{50} et \eur{80}, et \pct{26} des annonces à
+        plus de \eur{350} sont estimées entre \eur{200} et \eur{350}. Ces prix dépendent
+        d'informations absentes des données (photos, standing réel).
+\end{itemize}
+
+\subsection{Un problème de régression déséquilibrée}
+
+Le déséquilibre des données n'est pas propre à la classification. En régression, on parle de
+\textbf{régression déséquilibrée} (\emph{imbalanced regression}) lorsque certaines valeurs de
+la cible sont rares : le modèle apprend surtout la zone où les exemples sont nombreux et
+« ramène » les valeurs rares vers le centre de la distribution.
+
+C'est le cas ici : \textbf{les deux tiers des annonces} du test coûtent entre \eur{50} et
+\eur{200}, seules \pct{4,8} dépassent \eur{500} et \pct{0,6} dépassent \eur{1\,000}. Le biais
+médian, c'est-à-dire l'écart signé entre prix prédit et prix réel, varie régulièrement avec la
+tranche de prix (tableau~\ref{tab:biais}).
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Erreur et biais du modèle final par tranche de prix réel (jeu de test).}
+\label{tab:biais}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\rowcolor{soft}Tranche de prix réel & Annonces & Erreur médiane & Biais médian\\
+\midrule
+moins de \eur{50} & 14\,151 & \pct{21,3} & \textbf{+\pct{20}} (surestimé)\\
+\eur{50} à \eur{80} & 37\,153 & \pct{14,2} & +\pct{9}\\
+\eur{80} à \eur{120} & 42\,997 & \pct{14,4} & +\pct{3}\\
+\eur{120} à \eur{200} & 47\,311 & \pct{15,7} & $-$\pct{2}\\
+\eur{200} à \eur{350} & 32\,857 & \pct{17,6} & $-$\pct{7}\\
+\eur{350} à \eur{500} & 11\,192 & \pct{18,7} & $-$\pct{12}\\
+plus de \eur{500} & 9\,432 & \pct{23,1} & \textbf{$-$\pct{20}} (sous-estimé)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le modèle est le plus précis là où les données sont les plus denses (\eur{50} à \eur{200}),
+et la matrice de confusion le confirme : les erreurs aux extrêmes vont toujours vers le centre.
+
+\textbf{Ce que nous avons fait.} La cible $\log(1+\text{prix})$ resserre la longue traîne des
+prix élevés et revient à minimiser une erreur relative ; l'erreur est suivie par tranche de prix
+(matrice de confusion, page \emph{Performance} de l'application) et pas seulement en moyenne ; le
+filtrage des valeurs aberrantes ne retire que les \pct{0,5} extrêmes de chaque ville, si bien que
+le haut de gamme réel reste dans les données.
+
+\textbf{Pistes non testées.} Pondérer les annonces rares à l'entraînement par l'inverse de la
+densité des prix (\emph{label distribution smoothing}) ; stratifier la séparation
+entraînement / test par tranche de prix ; sur-échantillonner les prix rares avec une méthode
+adaptée à la régression (SMOGN) ; prédire des quantiles pour donner une fourchette plus juste
+aux extrêmes. Une partie du biais ne vient toutefois pas du déséquilibre : les prix extrêmes
+dépendent d'informations absentes des données (photos, standing réel).
+
 \subsection{Résultats par ville}
 
 \begin{table}[H]
