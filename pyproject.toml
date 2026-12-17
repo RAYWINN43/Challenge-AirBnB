@@ -6,6 +6,10 @@ target-version = "py311"
 select = ["E", "F", "I", "W", "B", "UP"]
 ignore = ["E501", "B008", "B905"]
 
+[tool.ruff.lint.per-file-ignores]
+# notebook : sys.path est complété avant d'importer le paquet du projet
+"notebooks/*.ipynb" = ["E402"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]

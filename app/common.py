@@ -128,6 +128,15 @@ h3 {font-size: 1.15rem !important; margin-top: .6rem;}
 .range-lbl {display: flex; justify-content: space-between; color: #6b7280; font-size: .88rem;}
 .chip {display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .8rem;
        background: #f6f7f9; border: 1px solid #e4e7eb; color: #4b5563; margin-right: .3rem;}
+.layer {border-radius: 12px; padding: .9rem 1.1rem; min-height: 150px; border: 1px solid;}
+.layer .name {font-size: .8rem; font-weight: 700; text-transform: uppercase;
+              letter-spacing: .07em;}
+.layer .big {font-size: 1.45rem; font-weight: 700; margin: .25rem 0 .3rem 0; color: #1f2933;}
+.layer .detail {font-size: .86rem; color: #4b5563; line-height: 1.35;}
+.layer.bronze {background: #fbf3ec; border-color: #e8c9ad;} .bronze .name {color: #9a5b2a;}
+.layer.silver {background: #f3f5f8; border-color: #cfd6df;} .silver .name {color: #5b6676;}
+.layer.gold {background: #fdf8e6; border-color: #ecd98f;} .gold .name {color: #8a6d00;}
+.arrow {text-align: center; font-size: 1.8rem; color: #9aa5b1;}
 [data-testid="stMetric"] {background: #fff;}
 [data-testid="stMetricValue"] {font-size: 1.75rem;}
 </style>
@@ -185,7 +194,7 @@ def load_test_predictions() -> pd.DataFrame:
 
 @st.cache_data
 def load_comparables() -> pd.DataFrame:
-    p = ROOT / "data" / "processed" / "stream_events.parquet"
+    p = ROOT / "data" / "gold" / "stream_events.parquet"
     cols = ["city", "latitude", "longitude", "price", "room_type", "accommodates",
             "bedrooms", "neighbourhood_cleansed"]
     return pd.read_parquet(p, columns=cols) if p.exists() else pd.DataFrame(columns=cols)

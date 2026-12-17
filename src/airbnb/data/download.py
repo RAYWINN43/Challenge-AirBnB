@@ -1,13 +1,16 @@
-"""Collecte des données Inside Airbnb : découverte + téléchargement de TOUS les snapshots.
+"""Couche BRONZE : découverte + téléchargement de TOUS les snapshots Inside Airbnb.
 
 Inside Airbnb n'affiche que le dernier snapshot de chaque ville sur la page
 "get the data", mais les snapshots précédents restent servis à une URL
 prévisible : {base}/{region}/{ville}/{AAAA-MM-JJ}/data/listings.csv.gz
 
 1. `discover` sonde (requête HEAD) chaque jour de chaque année configurée
-   et écrit la liste des snapshots existants dans data/raw/manifest.csv
+   et écrit la liste des snapshots existants dans data/bronze/manifest.csv
 2. `download` télécharge chaque listings.csv.gz manquant dans
-   data/raw/<ville>/<date>/listings.csv.gz
+   data/bronze/<ville>/<date>/listings.csv.gz (fichier jamais modifié ensuite)
+3. `write_catalog` trace chaque fichier bronze (taille, empreinte SHA-256, date
+   d'ingestion) dans data/bronze/_catalog.csv : lignage et détection d'une
+   archive republiée ou corrompue.
 
 Usage :
     python -m airbnb.data.download            # découverte + téléchargement
@@ -18,6 +21,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
@@ -81,11 +85,11 @@ def read_manifest(path: Path) -> list[tuple[str, str]]:
 
 def download_all(cfg: dict, snapshots: list[tuple[str, str]], workers: int = 6) -> None:
     base = cfg["data"]["base_url"]
-    raw_dir = ROOT / cfg["data"]["raw_dir"]
+    bronze_dir = ROOT / cfg["data"]["bronze_dir"]
 
     def _get(item: tuple[str, str]) -> str:
         city, date = item
-        dest = raw_dir / city / date / "listings.csv.gz"
+        dest = bronze_dir / city / date / "listings.csv.gz"
         if dest.exists() and dest.stat().st_size > 0:
             return "skip"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -104,16 +108,52 @@ def download_all(cfg: dict, snapshots: list[tuple[str, str]], workers: int = 6) 
             print(f"[{status}] {item[0]} {item[1]}")
 
 
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_catalog(bronze_dir: Path) -> Path:
+    """Catalogue de la couche bronze (une ligne par archive).
+
+    La date d'ingestion d'une archive déjà cataloguée avec la même empreinte est
+    conservée : le catalogue ne change que si un fichier est ajouté ou modifié.
+    """
+    out = bronze_dir / "_catalog.csv"
+    old = {}
+    if out.exists():
+        with out.open() as f:
+            old = {(r["city"], r["date"]): r for r in csv.DictReader(f)}
+    rows = []
+    for p in sorted(bronze_dir.glob("*/*/listings.csv.gz")):
+        city, date = p.parent.parent.name, p.parent.name
+        sha = _sha256(p)
+        prev = old.get((city, date))
+        ingested = (prev["ingested_at"] if prev and prev["sha256"] == sha
+                    else dt.datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="seconds"))
+        rows.append({"city": city, "date": date, "path": str(p.relative_to(ROOT)),
+                     "bytes": p.stat().st_size, "sha256": sha, "ingested_at": ingested})
+    with out.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["city", "date", "path", "bytes", "sha256", "ingested_at"])
+        w.writeheader()
+        w.writerows(rows)
+    print(f"bronze : {len(rows)} archives cataloguées -> {out.relative_to(ROOT)}")
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--skip-discover", action="store_true",
-                        help="réutilise data/raw/manifest.csv")
+                        help="réutilise data/bronze/manifest.csv")
     parser.add_argument("--incremental", action="store_true",
                         help="ne cherche que les snapshots plus récents que le manifest")
     args = parser.parse_args()
 
     cfg = load_config()
-    manifest = ROOT / cfg["data"]["raw_dir"] / "manifest.csv"
+    manifest = ROOT / cfg["data"]["bronze_dir"] / "manifest.csv"
     if args.skip_discover and manifest.exists():
         snapshots = read_manifest(manifest)
     elif args.incremental and manifest.exists():
@@ -127,6 +167,7 @@ def main() -> None:
         snapshots = discover(cfg)
         write_manifest(snapshots, manifest)
     download_all(cfg, snapshots)
+    write_catalog(ROOT / cfg["data"]["bronze_dir"])
 
 
 if __name__ == "__main__":

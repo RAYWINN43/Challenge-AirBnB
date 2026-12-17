@@ -11,8 +11,8 @@ x-app: &app
   volumes:
     - ./models:/app/models:ro
     - ./reports:/app/reports:ro
-    - ./data/processed:/app/data/processed:ro
-    - ./data/raw/manifest.csv:/app/data/raw/manifest.csv:ro
+    - ./data/gold:/app/data/gold:ro
+    - ./data/bronze/manifest.csv:/app/data/bronze/manifest.csv:ro
     - stream-data:/app/data/stream
   environment:
     KAFKA_BOOTSTRAP: redpanda:29092

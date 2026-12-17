@@ -91,7 +91,7 @@ def to_frame(listings: list[ListingInput | dict]) -> pd.DataFrame:
 
 def build_neighbourhood_centroids(parquet_path=None) -> dict:
     """Centroïdes des quartiers par ville (pour déduire le quartier depuis lat/lon)."""
-    parquet_path = parquet_path or ROOT / "data" / "processed" / "listings_all.parquet"
+    parquet_path = parquet_path or ROOT / "data" / "gold" / "listings_model.parquet"
     df = pd.read_parquet(parquet_path, columns=["city", "neighbourhood_cleansed",
                                                 "latitude", "longitude"])
     g = df.groupby(["city", "neighbourhood_cleansed"])[["latitude", "longitude"]].median()

@@ -17,10 +17,13 @@ modèles → MLOps (tracking, registry, CI, monitoring, réentraînement) → se
  Inside Airbnb (198 snapshots)                                       ┌──────────────┐
         │  download.py (découverte auto des dates + téléchargement)   │  MLflow      │
         ▼                                                             │  tracking +  │
- data/raw/<ville>/<date>/listings.csv.gz                              │  registry    │
-        │  build_dataset.py (colonnes, types, équipements, doublons)  └──────▲───────┘
+ BRONZE data/bronze/<ville>/<date>/listings.csv.gz  (brut, SHA-256)  │  registry    │
+        │  silver.py (colonnes, types, équipements + contrôles qualité)└──────▲───────┘
         ▼                                                                    │
- data/processed/listings_all.parquet  (1,05 M observations)                  │
+ SILVER data/silver/listings/<ville>/<date>.parquet  (2,1 M lignes)          │
+        │  gold.py (dédoublonnage, tables modèle / flux / indicateurs)       │
+        ▼                                                                    │
+ GOLD   data/gold/listings_model.parquet  (1,05 M observations)              │
         │  engineering.py (aberrants, géo, saison, KNN-prix, hôte)           │
         ▼                                                                    │
  train.py : baselines → RF → XGBoost → CatBoost → LightGBM+Optuna → ensemble ┘
@@ -42,7 +45,7 @@ modèles → MLOps (tracking, registry, CI, monitoring, réentraînement) → se
 ```bash
 make setup          # venv + dépendances   (macOS : `brew install libomp` pour LightGBM/XGBoost)
 make data           # découvre et télécharge les 198 snapshots (~1,6 Go)
-make build          # consolide -> data/processed/listings_all.parquet
+make build          # médaillon : bronze -> silver (nettoyage + qualité) -> gold
 make train          # entraîne + compare + tune + enregistre (MLflow)   [~1-2 h sur un laptop]
 make figures        # figures des slides -> reports/figures/
 
@@ -68,6 +71,16 @@ docker compose --profile stream run --rm producer     # envoie les annonces dans
 | Prometheus | http://localhost:9090 |
 | Grafana (admin/admin) | http://localhost:3000 |
 
+## Notebook
+
+[`notebooks/Challenge_Airbnb_pipeline.ipynb`](notebooks/Challenge_Airbnb_pipeline.ipynb) déroule
+tout le pipeline dans l'ordre du sujet, avec les résultats déjà affichés : collecte, architecture
+médaillon, prétraitement (a. colonnes, b. doublons, c. manquants, d. types), analyse descriptive,
+recodage, valeurs aberrantes, séparation train / test, régressions linéaires simple et multiple
+(Lyon, Paris), modèles avancés, modèle final et mise en production. Il importe le code de
+`src/airbnb/` : les chiffres sont ceux de l'application. Pour le réexécuter : `make notebook`
+(≈ 1 min 30, après `make data build train`).
+
 ## Démarche
 
 ### 1. Collecte (`src/airbnb/data/download.py`)
@@ -75,9 +88,22 @@ La page Inside Airbnb n'affiche que le dernier snapshot, mais les précédents r
 une URL prévisible. Le script **sonde chaque jour** de 2015 à aujourd'hui (requêtes HEAD
 parallèles) et trouve **198 snapshots** : Lyon (78, depuis 2020), Pays Basque (60, depuis 2022),
 Bordeaux (46, depuis 2023), Paris (14, depuis nov. 2025). Le manifeste est versionné
-(`data/raw/manifest.csv`) ; `--incremental` ne cherche que les nouveautés (réentraînement mensuel).
+(`data/bronze/manifest.csv`) ; `--incremental` ne cherche que les nouveautés (réentraînement mensuel).
 
-### 2. Prétraitement (`src/airbnb/data/build_dataset.py`)
+### 2. Architecture médaillon (`src/airbnb/data/`)
+Les données sont organisées en trois couches, chacune reconstruite à partir de la précédente :
+
+| Couche | Contenu | Module | Rôle |
+|---|---|---|---|
+| **Bronze** | 198 `listings.csv.gz` tels que publiés (1,6 Go) + `_catalog.csv` (taille, SHA-256, date d'ingestion) | `download.py` | source immuable : on peut toujours tout reconstruire, une archive republiée est détectée |
+| **Silver** | une table parquet propre et typée par snapshot (2,1 M lignes) + rapport qualité | `silver.py` | nettoyage incrémental (seuls les nouveaux snapshots sont traités) et contrôles : archive lisible, identifiants uniques et non nuls, coordonnées dans la ville, prix médian plausible |
+| **Gold** | `listings_model` (1,05 M observations dédoublonnées), `stream_events` (flux), `kpi_city_snapshot`, `kpi_neighbourhood`, `_lineage.json` | `gold.py` | tables prêtes à l'emploi : le modèle, l'API, le flux et le dashboard ne lisent que cette couche |
+
+Le rapport qualité est versionné dans `reports/data_quality.csv` : 186 snapshots conformes,
+12 sans aucun prix publié (déc. 2025 → fév. 2026). `tests/test_medallion.py` vérifie les trois
+couches (snapshot sans prix, incrémentalité, dédoublonnage, isolement de la période future).
+
+### 3. Prétraitement (`src/airbnb/data/build_dataset.py`, appliqué dans silver et gold)
 - **Sélection des colonnes** : 50 colonnes utiles parmi 75-90 (le schéma change entre 2020 et 2026).
 - **Conversion des types** : `"$1,234.00"` → 1234.0, `"t"/"f"` → 1/0, `"95%"` → 0.95,
   `"1.5 shared baths"` → 1.5 + indicateur partagé, dates → ancienneté en jours.
@@ -90,11 +116,11 @@ Bordeaux (46, depuis 2023), Paris (14, depuis nov. 2025). Le manifeste est versi
 - **Doublons** : une annonce présente dans plusieurs snapshots avec le même prix et les mêmes
   caractéristiques n'apporte rien → 2,1 M lignes → 1,05 M observations.
 
-### 3. Valeurs aberrantes (`src/airbnb/features/engineering.py`)
+### 4. Valeurs aberrantes (`src/airbnb/features/engineering.py`)
 Règles métier (10 € ≤ prix ≤ 2000 €, ≤ 16 voyageurs, nuits minimum ≤ 365) puis quantiles
 0,5 %–99,5 % **par ville appris sur le train** et réappliqués tels quels au test.
 
-### 4. Features
+### 5. Features
 - Géographie : distance au centre, distance à la côte (Pays Basque), quartier.
 - **Prix du voisinage** : médiane du prix (log) des 25 / 5 annonces les plus proches
   (BallTree haversine), globale et pour le même type de logement.
@@ -103,14 +129,14 @@ Règles métier (10 € ≤ prix ≤ 2000 €, ≤ 16 voyageurs, nuits minimum �
   annonce ne voit jamais son propre prix → pas de fuite.
 - Saisonnalité (mois en sin/cos) et tendance (date du snapshot), ratios lits/chambres/SdB par voyageur.
 
-### 5. Séparation train / test — l'évaluation honnête
+### 6. Séparation train / test — l'évaluation honnête
 - **Split par annonce** (`GroupShuffleSplit` sur `id`) : une même annonce n'est jamais à la fois
   en train et en test (sinon on « reconnaît » l'annonce et le score est artificiellement bon).
 - **Holdout temporel** : les snapshots de **décembre 2026 ne sont jamais vus** à l'entraînement.
   Ils servent (a) de test « dans le futur », y compris sur les annonces **apparues après**
   l'entraînement (le vrai cas d'usage : « je publie mon logement »), et (b) de flux streaming.
 
-### 6. Modèles (`src/airbnb/models/train.py`)
+### 7. Modèles (`src/airbnb/models/train.py`)
 Cible = `log(1 + prix)` (distribution asymétrique, erreurs relatives).
 
 | Étape | Modèle | Rôle |
@@ -126,7 +152,7 @@ Cible = `log(1 + prix)` (distribution asymétrique, erreurs relatives).
 Toutes les expériences sont tracées dans **MLflow** (paramètres, métriques globales et par
 ville) ; le modèle final est enregistré dans le **Model Registry** (`airbnb-price-model`).
 
-### 7. Serving
+### 8. Serving
 - `PricePredictor` (`src/airbnb/models/predictor.py`) : **un seul objet sérialisé** contient
   features, encodeurs KNN/hôte, modèles et poids → l'API, l'app et le streaming exécutent
   exactement le même code (pas d'écart entraînement / production).
@@ -135,7 +161,7 @@ ville) ; le modèle final est enregistré dans le **Model Registry** (`airbnb-pr
 - **Web App Streamlit** : estimation avec explication et annonces comparables sur carte,
   performances du modèle, streaming live, exploration des données.
 
-### 8. Streaming & MLOps
+### 9. Streaming & MLOps
 - **Kafka (Redpanda)** : le producer publie les annonces du mois de holdout comme un flux
   d'annonces nouvellement publiées ; le consumer les score par micro-batches, publie sur
   `price-predictions`, stocke en SQLite, expose débit / latence / **MAE glissante** à Prometheus.
@@ -190,12 +216,13 @@ Streaming (8 000 annonces de décembre rejouées) : MAE 43,5 €, cohérente ave
 
 ```
 configs/config.yaml          paramètres (villes, seuils, holdout, MLflow, Kafka)
-src/airbnb/data/             collecte + consolidation
+src/airbnb/data/             médaillon : download (bronze), silver, gold
 src/airbnb/features/         aberrants + feature engineering
 src/airbnb/models/           entraînement, métriques, PricePredictor, schéma d'entrée
 src/airbnb/streaming/        producer / consumer Kafka
 src/airbnb/monitoring/       dérive (PSI) et décision de réentraînement
 src/airbnb/reporting/        figures des slides
+notebooks/                   notebook de présentation du pipeline complet
 api/                         FastAPI
 app/                         Streamlit (front)
 tests/                       pytest

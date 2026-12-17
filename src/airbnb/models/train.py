@@ -75,7 +75,7 @@ def top_categories(df, col, min_count=30, max_n=80):
 
 
 def prepare(cfg, sample: int = 0):
-    df = pd.read_parquet(ROOT / cfg["data"]["processed_dir"] / "listings_all.parquet")
+    df = pd.read_parquet(ROOT / cfg["data"]["gold_dir"] / "listings_model.parquet")
     if sample:
         ids = df["id"].drop_duplicates().sample(sample, random_state=0)
         df = df[df["id"].isin(ids)]
@@ -83,7 +83,6 @@ def prepare(cfg, sample: int = 0):
     future = df[df["is_holdout"]].copy()
     df = df[~df["is_holdout"]]
     future_new = ~future["id"].isin(df["id"])  # annonces apparues après l'entraînement
-    future.to_parquet(ROOT / cfg["data"]["processed_dir"] / "stream_events.parquet", index=False)
 
     seed = cfg["split"]["random_state"]
     train, test = group_split(df, cfg["split"]["test_size"], seed)

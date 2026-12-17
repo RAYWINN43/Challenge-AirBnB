@@ -2,8 +2,13 @@
 
 data:
   base_url: "https://data.insideairbnb.com/france"
-  raw_dir: "data/raw"
-  processed_dir: "data/processed"
+  # Architecture médaillon (cf. src/airbnb/data/) :
+  #   bronze = archives brutes immuables, telles que publiées par Inside Airbnb
+  #   silver = une table propre et typée par snapshot + contrôles qualité
+  #   gold   = tables prêtes à l'emploi (modèle, streaming, indicateurs du dashboard)
+  bronze_dir: "data/bronze"
+  silver_dir: "data/silver"
+  gold_dir: "data/gold"
   # Snapshots >= cette date : jamais vus à l'entraînement. Ils servent de test
   # temporel ("le futur") et alimentent le flux streaming.
   holdout_from: "2026-12-01"

@@ -132,7 +132,7 @@ def _arrow_head():
 
 def build():
     m = json.loads((ROOT / "reports" / "metrics.json").read_text())
-    man = pd.read_csv(ROOT / "data" / "raw" / "manifest.csv")
+    man = pd.read_csv(ROOT / "data" / "bronze" / "manifest.csv")
     ens, simple, multi = m["ensemble"], m["linreg_simple"], m["linreg_multiple"]
     t = m.get("temporal", {})
     d = Deck()
@@ -179,7 +179,7 @@ def build():
         "Montrer le pipeline : chaque bloc est un module Python dans src/airbnb et une cible du "
         "Makefile (make data, build, train...). Insister : tout est reproductible en une commande, "
         "la config est centralisée dans configs/config.yaml."))
-    steps = [("Collecte", "198 snapshots\ndownload.py"), ("Préparation", "types, doublons\nbuild_dataset.py"),
+    steps = [("Collecte", "198 snapshots\ndownload.py"), ("Médaillon", "bronze → silver\n→ gold"),
              ("Features", "géo, KNN, hôte\nengineering.py"), ("Modèles", "7 modèles + Optuna\ntrain.py"),
              ("Serving", "API · App\nStreaming"), ("MLOps", "MLflow · CI\nmonitoring")]
     for i, (a, b) in enumerate(steps):
@@ -205,6 +205,50 @@ def build():
                   f"Lyon {counts.get('lyon', 0)} · Pays Basque {counts.get('pays-basque', 0)} · "
                   f"Bordeaux {counts.get('bordeaux', 0)} · Paris {counts.get('paris', 0)}",
                   "≈ 1,6 Go, 2,1 M annonces avec prix"], x=9.0, y=1.9, w=4, size=15)
+
+    # 4b --------------------------------------------------------------- médaillon
+    lin_p = ROOT / "data" / "gold" / "_lineage.json"
+    lin = json.loads(lin_p.read_text()) if lin_p.exists() else {
+        "bronze": {"archives": len(man)}, "silver": {"snapshots": 186, "rows": 2_086_146},
+        "gold": {"listings_model": 1_048_574, "stream_events": 64_798}}
+    q_p = ROOT / "reports" / "data_quality.csv"
+    qual = pd.read_csv(q_p)["status"].value_counts() if q_p.exists() else pd.Series(dtype=int)
+    s = d.slide("Architecture médaillon : Bronze → Silver → Gold", "1 · Données", notes=(
+        "Expliquer pourquoi trois couches. Bronze : les archives telles que publiées, jamais "
+        "modifiées, avec une empreinte SHA-256 (data/bronze/_catalog.csv) : on peut toujours "
+        "tout reconstruire et détecter une archive republiée. Silver : silver.py nettoie chaque "
+        "snapshot séparément, en parallèle et de façon incrémentale (seuls les nouveaux "
+        "snapshots sont retraités), et vérifie des attentes de qualité : identifiants uniques, "
+        "coordonnées dans la ville, prix médian plausible. Le rapport est versionné dans "
+        "reports/data_quality.csv. Gold : gold.py produit les tables métier : la table du "
+        "modèle (dédoublonnée), les annonces du flux streaming et des indicateurs pour le "
+        "dashboard. Le modèle, l'API et l'app ne lisent que Gold. Montrer le test "
+        "tests/test_medallion.py."))
+    fmt = lambda v: f"{v:,}".replace(",", " ")  # noqa: E731
+    bronze_c, silver_c, gold_c = (RGBColor(0xFB, 0xF0, 0xE6), RGBColor(0xF1, 0xF3, 0xF6),
+                                  RGBColor(0xFD, 0xF6, 0xDC))
+    layers = [
+        ("BRONZE · brut", f"{lin['bronze']['archives']} archives listings.csv.gz\n"
+         "immuables · empreinte SHA-256\ndownload.py", bronze_c),
+        ("SILVER · nettoyé", f"{lin['silver']['snapshots']} tables typées · "
+         f"{fmt(lin['silver']['rows'])} lignes\ncontrôles qualité par snapshot\nsilver.py",
+         silver_c),
+        ("GOLD · prêt à l'emploi", f"{fmt(lin['gold']['listings_model'])} observations "
+         f"(modèle)\n{fmt(lin['gold']['stream_events'])} annonces (flux) · indicateurs\ngold.py",
+         gold_c),
+    ]
+    for i, (a_, b_, fill) in enumerate(layers):
+        x = 0.6 + i * 4.2
+        d.box(s, [a_, b_], x, 1.9, 3.7, 2.0, fill=fill, size=18, bold=True)
+        if i < 2:
+            d.arrow(s, x + 3.7, 2.9, x + 4.2, 2.9)
+    d.bullets(s, [
+        f"Qualité (silver) : {qual.get('ok', 186)} snapshots conformes, "
+        f"{qual.get('sans_prix', 12)} sans aucun prix (déc. 2025 → fév. 2026) écartés",
+        "Incrémental : un nouveau snapshot n'est nettoyé qu'une fois (réentraînement mensuel)",
+        "Le modèle, l'API, le flux et le dashboard ne lisent que la couche Gold",
+        "Reproductible : make data → make build reconstruit toutes les couches",
+    ], y=4.3, w=12, size=16)
 
     # 5 ---------------------------------------------------------------- préparation
     s = d.slide("Prétraitement : rendre 6 ans de schémas exploitables", "2 · Préparation", notes=(

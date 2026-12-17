@@ -1,4 +1,6 @@
 """Exploration des données collectées (analyse descriptive)."""
+import json
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -17,40 +19,111 @@ from common import (
 
 page_header("Les données",
             "Toutes les archives <code>listings.csv.gz</code> publiées par Inside Airbnb pour "
-            "Paris, Lyon, Bordeaux et le Pays Basque")
+            "Paris, Lyon, Bordeaux et le Pays Basque, organisées en architecture médaillon")
 
-manifest = ROOT / "data" / "raw" / "manifest.csv"
+BRONZE, SILVER, GOLD = (ROOT / "data" / x for x in ("bronze", "silver", "gold"))
+manifest = BRONZE / "manifest.csv"
 CITY_ORDER = list(CITY_LABELS.values())
 
 
 @st.cache_data
 def load():
     cols = ["city", "price", "room_type", "accommodates", "snapshot_date"]
-    p = ROOT / "data" / "processed" / "listings_all.parquet"
+    p = GOLD / "listings_model.parquet"
     if not p.exists():
         return pd.DataFrame(columns=cols)
     df = pd.read_parquet(p, columns=cols).dropna(subset=["price"])
     return df.sample(min(200_000, len(df)), random_state=0)
 
 
+@st.cache_data
+def load_gold(name: str) -> pd.DataFrame:
+    p = GOLD / f"{name}.parquet"
+    return pd.read_parquet(p) if p.exists() else pd.DataFrame()
+
+
+@st.cache_data
+def load_layers() -> dict:
+    lin = json.loads((GOLD / "_lineage.json").read_text()) if (GOLD / "_lineage.json").exists() \
+        else {}
+    cat = BRONZE / "_catalog.csv"
+    bronze_gb = pd.read_csv(cat)["bytes"].sum() / 1e9 if cat.exists() else None
+    q = ROOT / "reports" / "data_quality.csv"
+    quality = pd.read_csv(q, dtype={"date": str}) if q.exists() else pd.DataFrame()
+    return {"lineage": lin, "bronze_gb": bronze_gb, "quality": quality}
+
+
 df = load()
 df = df[df.price.between(10, 1000)].copy()
 df["ville"] = df.city.map(CITY_LABELS)
 
+# --------------------------------------------------------------------------- médaillon
+layers = load_layers()
+lin = layers["lineage"]
+if lin:
+    with st.container(border=True):
+        st.subheader("Architecture médaillon")
+        st.caption("Chaque couche est reconstruite à partir de la précédente "
+                   "(`make data` puis `make build`) · le modèle, le flux et ce dashboard ne "
+                   "lisent que la couche Gold")
+        b, a1, s_, a2, g = st.columns([1, 0.12, 1, 0.12, 1.25], vertical_alignment="center")
+        quality = layers["quality"]
+        n_ok = int((quality.get("status") == "ok").sum()) if len(quality) else 0
+        b.markdown(f"""<div class="layer bronze"><div class="name">Bronze · brut</div>
+<div class="big">{lin['bronze']['archives']} archives</div>
+<div class="detail">{num(layers['bronze_gb'] or 0, 1)} Go de <code>listings.csv.gz</code>,
+jamais modifiées · empreinte SHA-256 de chaque fichier</div></div>""", unsafe_allow_html=True)
+        a1.markdown('<div class="arrow">→</div>', unsafe_allow_html=True)
+        s_.markdown(f"""<div class="layer silver"><div class="name">Silver · nettoyé</div>
+<div class="big">{num(lin['silver']['rows'])} lignes</div>
+<div class="detail">{lin['silver']['snapshots']} tables typées (une par snapshot) ·
+{n_ok} snapshots conformes aux contrôles qualité</div></div>""", unsafe_allow_html=True)
+        a2.markdown('<div class="arrow">→</div>', unsafe_allow_html=True)
+        gd = lin["gold"]
+        g.markdown(f"""<div class="layer gold"><div class="name">Gold · prêt à l'emploi</div>
+<div class="big">{num(gd['listings_model'])} observations</div>
+<div class="detail">dédoublonnées pour le modèle · {num(gd['stream_events'])} annonces pour le
+flux · indicateurs par ville ({gd['kpi_city_snapshot']}) et par quartier
+({gd['kpi_neighbourhood']})</div></div>""", unsafe_allow_html=True)
+
+        if len(quality):
+            with st.expander("Contrôles qualité de la couche Silver (un snapshot par ligne)"):
+                st.caption("Attentes vérifiées : archive lisible, identifiants uniques et non "
+                           "nuls, coordonnées dans la zone de la ville, prix médian plausible. "
+                           "Les 12 snapshots « sans prix » (déc. 2025 → fév. 2026) ne "
+                           "contiennent aucun prix publié : ils sont écartés.")
+                qv = quality.copy()
+                qv["city"] = qv.city.map(CITY_LABELS)
+                qv["status"] = qv.status.map({"ok": "✅ conforme", "sans_prix": "⚪ sans prix",
+                                              "alerte": "⚠️ alerte", "erreur": "❌ erreur"})
+                st.dataframe(
+                    qv[["city", "date", "status", "rows_bronze", "rows_silver", "pct_priced",
+                        "pct_out_of_area", "duplicated_ids", "price_median", "issues"]],
+                    hide_index=True, width="stretch", height=300,
+                    column_config={
+                        "city": "Ville", "date": "Snapshot", "status": "Statut",
+                        "rows_bronze": st.column_config.NumberColumn("Lignes bronze",
+                                                                     format="%d"),
+                        "rows_silver": st.column_config.NumberColumn("Lignes silver",
+                                                                     format="%d"),
+                        "pct_priced": st.column_config.ProgressColumn(
+                            "Avec prix", format="%.0f %%", min_value=0, max_value=100),
+                        "pct_out_of_area": st.column_config.NumberColumn("Hors zone",
+                                                                         format="%.2f %%"),
+                        "duplicated_ids": st.column_config.NumberColumn("Id dupliqués",
+                                                                        format="%d"),
+                        "price_median": st.column_config.NumberColumn("Prix médian",
+                                                                      format="%.0f €"),
+                        "issues": "Remarques",
+                    })
+
 if manifest.exists():
     m = pd.read_csv(manifest, parse_dates=["date"])
     m["ville"] = m.city.map(CITY_LABELS)
-    c = st.columns(4)
-    c[0].metric("Snapshots collectés", num(len(m)), border=True)
-    c[1].metric("Période couverte", f"{m.date.min():%Y} → {m.date.max():%Y}", border=True)
-    c[2].metric("Annonces-snapshots", "≈ 1,05 M", border=True,
-                help="Après nettoyage et suppression des doublons")
-    c[3].metric("Villes", "4", border=True)
-
     with st.container(border=True):
         st.subheader("Chronologie des snapshots")
-        st.caption("Chaque trait = une archive téléchargée · Paris n'est publié que depuis "
-                   "novembre 2025")
+        st.caption(f"{len(m)} archives de {m.date.min():%Y} à {m.date.max():%Y} · chaque trait "
+                   "= une archive · Paris n'est publié que depuis novembre 2025")
         fig = go.Figure()
         for city in CITY_LABELS:
             sub = m[m.city == city]
@@ -113,23 +186,46 @@ with right:
 
 with st.container(border=True):
     st.subheader("Saisonnalité et tendance")
-    st.caption("Prix médian par snapshot · les archives de décembre 2025 à février 2026 ne "
-               "contiennent aucun prix")
-    g = (df.groupby(["ville", pd.Grouper(key="snapshot_date", freq="MS")]).price.median()
-         .reset_index())
-    # grille mensuelle complète : les mois sans prix créent un trou au lieu d'un segment
-    g = pd.concat([
-        s.set_index("snapshot_date").reindex(
-            pd.date_range(s.snapshot_date.min(), s.snapshot_date.max(), freq="MS"))
-         .rename_axis("snapshot_date").reset_index().assign(ville=v)
-        for v, s in g.groupby("ville")])
-    fig = px.line(g, x="snapshot_date", y="price", color="ville", markers=True,
-                  category_orders={"ville": CITY_ORDER}, color_discrete_map=CITY_COLORS_LABEL,
-                  labels={"price": "prix médian", "snapshot_date": ""})
-    fig.update_traces(line_width=2, marker_size=5,
-                      hovertemplate="%{x|%m/%Y} : %{y:.0f} €<extra></extra>")
-    fig.update_layout(yaxis=dict(ticksuffix=" €"), hovermode="x unified")
-    chart(fig, 360)
+    st.caption("Prix médian par snapshot (table Gold kpi_city_snapshot, toutes les annonces) · "
+               "les archives de décembre 2025 à février 2026 ne contiennent aucun prix")
+    kpi = load_gold("kpi_city_snapshot")
+    if len(kpi):
+        kpi["ville"] = kpi.city.map(CITY_LABELS)
+        kpi["mois"] = kpi.snapshot_date.dt.to_period("M").dt.to_timestamp()
+        g = kpi.groupby(["ville", "mois"]).price_median.median().reset_index()
+        # grille mensuelle complète : les mois sans prix créent un trou au lieu d'un segment
+        g = pd.concat([
+            s.set_index("mois").reindex(pd.date_range(s.mois.min(), s.mois.max(), freq="MS"))
+             .rename_axis("mois").reset_index().assign(ville=v)
+            for v, s in g.groupby("ville")])
+        fig = px.line(g, x="mois", y="price_median", color="ville", markers=True,
+                      category_orders={"ville": CITY_ORDER},
+                      color_discrete_map=CITY_COLORS_LABEL,
+                      labels={"price_median": "prix médian", "mois": ""})
+        fig.update_traces(line_width=2, marker_size=5,
+                          hovertemplate="%{x|%m/%Y} : %{y:.0f} €<extra></extra>")
+        fig.update_layout(yaxis=dict(ticksuffix=" €"), hovermode="x unified")
+        chart(fig, 360)
+
+nb = load_gold("kpi_neighbourhood")
+if len(nb):
+    with st.container(border=True):
+        st.subheader("Quartiers les plus chers")
+        st.caption("Prix médian sur les 12 derniers mois (table Gold kpi_neighbourhood) · "
+                   "quartiers avec au moins 30 annonces")
+        city = st.segmented_control("Ville", list(CITY_LABELS), format_func=CITY_LABELS.get,
+                                    default="paris", label_visibility="collapsed")
+        top = nb[(nb.city == (city or "paris")) & (nb.n_listings >= 30)].head(12).iloc[::-1]
+        fig = go.Figure(go.Bar(
+            x=top.price_median, y=top.neighbourhood_cleansed, orientation="h",
+            marker_color=CITY_COLORS[city or "paris"],
+            text=[f"{eur(v)} · {num(n)} annonces" for v, n in zip(top.price_median,
+                                                                  top.n_listings)],
+            textposition="outside", cliponaxis=False,
+            hovertemplate="%{y} : %{x:.0f} €<extra></extra>"))
+        fig.update_layout(xaxis=dict(ticksuffix=" €", range=[0, top.price_median.max() * 1.35]),
+                          margin=dict(l=0, r=10, t=10, b=0))
+        chart(fig, 400)
 
 with st.container(border=True):
     st.subheader("Prix médian selon la capacité")

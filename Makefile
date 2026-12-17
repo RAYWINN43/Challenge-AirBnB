@@ -4,17 +4,22 @@ export PYTHONPATH := src
 export MLFLOW_DISABLE_AGENT_HINT := 1
 export GIT_PYTHON_REFRESH := quiet
 
-.PHONY: setup data data-update build train train-fast neighbourhoods figures all api app mlflow \
+.PHONY: setup data data-update build silver gold notebook train train-fast neighbourhoods figures all api app mlflow \
         stream-local produce consume drift retrain test lint docker-up docker-down
 
 setup:            ## environnement virtuel + dépendances
 	python3 -m venv .venv && $(PY) -m pip install -U pip && $(PY) -m pip install -r requirements.txt
 
-data:             ## découverte + téléchargement de tous les snapshots Inside Airbnb
+data:             ## bronze : découverte + téléchargement de tous les snapshots Inside Airbnb
 	$(PY) -m airbnb.data.download
 
-build:            ## consolidation, nettoyage, dédoublonnage -> parquet
-	$(PY) -m airbnb.data.build_dataset
+build: silver gold ## architecture médaillon : bronze -> silver -> gold
+
+silver:           ## silver : nettoyage + contrôles qualité, snapshot par snapshot (incrémental)
+	$(PY) -m airbnb.data.silver
+
+gold:             ## gold : dédoublonnage + tables modèle / streaming / indicateurs
+	$(PY) -m airbnb.data.gold
 
 train:            ## entraînement complet + Optuna + MLflow + registry
 	$(PY) -m airbnb.models.train --trials 20
@@ -31,6 +36,10 @@ figures:          ## figures EDA + résultats pour les slides
 	$(PY) -m airbnb.reporting.figures
 
 all: data build train figures
+
+notebook:         ## exécute le notebook de présentation (résultats enregistrés dedans)
+	cd notebooks && ../$(PY) -m nbconvert --to notebook --execute --inplace \
+		--ExecutePreprocessor.timeout=1200 Challenge_Airbnb_pipeline.ipynb
 
 api:              ## API FastAPI -> http://localhost:8000/docs
 	.venv/bin/uvicorn api.main:app --reload --port 8000

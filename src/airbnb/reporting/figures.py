@@ -33,7 +33,7 @@ def _save(fig, name):
 
 
 def fig_snapshots():
-    m = pd.read_csv(ROOT / "data" / "raw" / "manifest.csv", parse_dates=["date"])
+    m = pd.read_csv(ROOT / "data" / "bronze" / "manifest.csv", parse_dates=["date"])
     fig, ax = plt.subplots(figsize=(11, 3.2))
     for i, (k, (_lab, col)) in enumerate(CITY.items()):
         d = m[m.city == k]
@@ -46,7 +46,7 @@ def fig_snapshots():
 
 
 def fig_eda():
-    df = pd.read_parquet(ROOT / "data" / "processed" / "listings_all.parquet",
+    df = pd.read_parquet(ROOT / "data" / "gold" / "listings_model.parquet",
                          columns=["city", "price", "accommodates", "room_type", "snapshot_date"])
     df = df[df.price.between(10, 2000)]
     # distribution des prix (log)

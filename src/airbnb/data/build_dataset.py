@@ -1,4 +1,4 @@
-"""Consolidation de tous les snapshots en un dataset unique (parquet).
+"""Règles de nettoyage communes aux couches SILVER et GOLD.
 
 Étapes (cf. sommaire du projet) :
   a. sélection des colonnes utiles (les schémas varient entre 2020 et 2026)
@@ -8,20 +8,18 @@
   d. suppression des lignes sans prix et des doublons
      (même annonce, même prix, mêmes caractéristiques sur plusieurs snapshots)
 
-Chaque fichier est traité indépendamment (mémoire bornée), puis concaténé.
+Les étapes a-c sont appliquées snapshot par snapshot dans la couche silver
+(airbnb.data.silver), l'étape d dans la couche gold (airbnb.data.gold).
 
-Usage : python -m airbnb.data.build_dataset
+Usage : python -m airbnb.data.build_dataset   # bronze -> silver -> gold
 """
 from __future__ import annotations
 
 import re
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
-from airbnb.config import ROOT, load_config
 
 # a. Colonnes conservées (si présentes dans le snapshot)
 KEEP_COLS = [
@@ -113,7 +111,9 @@ def _parse_bathrooms(df: pd.DataFrame) -> pd.DataFrame:
     return df.drop(columns=["bathrooms_text"], errors="ignore")
 
 
-def clean_snapshot(path: Path, city: str, snapshot: str) -> pd.DataFrame:
+def clean_snapshot(path: Path, city: str, snapshot: str,
+                   stats: dict | None = None) -> pd.DataFrame:
+    """Nettoie un snapshot brut. `stats` (optionnel) reçoit les compteurs qualité."""
     head = pd.read_csv(path, nrows=0).columns
     cols = [c for c in KEEP_COLS if c in head]
     df = pd.read_csv(path, usecols=cols, low_memory=False)
@@ -121,6 +121,10 @@ def clean_snapshot(path: Path, city: str, snapshot: str) -> pd.DataFrame:
 
     # Cible : prix par nuit. On retire les annonces sans prix (inactives).
     df["price"] = _to_float(df["price"])
+    if stats is not None:
+        stats.update(rows_bronze=len(df), missing_columns=len(KEEP_COLS) - len(cols),
+                     duplicated_ids=int(df["id"].duplicated().sum()),
+                     null_ids=int(df["id"].isna().sum()))
     df = df[df["price"].notna() & (df["price"] > 0)].copy()
 
     df["city"] = city
@@ -165,45 +169,27 @@ def clean_snapshot(path: Path, city: str, snapshot: str) -> pd.DataFrame:
     return df
 
 
-def _worker(args: tuple[str, str, str]) -> pd.DataFrame:
-    path, city, snap = args
-    try:
-        return clean_snapshot(Path(path), city, snap)
-    except Exception as e:  # snapshot corrompu : on le signale sans bloquer
-        print(f"[warn] {city} {snap}: {e}")
-        return pd.DataFrame()
+def deduplicate(df: pd.DataFrame, holdout_from: str) -> pd.DataFrame:
+    """d. Doublons : une annonce dont prix + caractéristiques n'ont pas changé d'un
+    snapshot à l'autre n'apporte aucune information nouvelle -> on garde
+    l'observation la plus récente.
 
-
-def build(raw_dir: Path, holdout_from: str) -> pd.DataFrame:
-    jobs = [(str(p), p.parent.parent.name, p.parent.name)
-            for p in sorted(raw_dir.glob("*/*/listings.csv.gz"))]
-    print(f"{len(jobs)} snapshots à consolider")
-    with ProcessPoolExecutor() as pool:
-        parts = list(pool.map(_worker, jobs))
-    df = pd.concat([p for p in parts if len(p)], ignore_index=True)
-    n0 = len(df)
-
-    # d. Doublons : une annonce dont prix + caractéristiques n'ont pas changé
-    # d'un snapshot à l'autre n'apporte aucune information nouvelle -> on garde
-    # l'observation la plus récente.
-    # Le dédoublonnage est fait séparément avant / après la date de holdout pour
-    # que la période "future" reste un vrai test temporel.
+    Le dédoublonnage est fait séparément avant / après la date de holdout pour que
+    la période "future" reste un vrai test temporel.
+    """
+    df = df.copy()
     df["is_holdout"] = df["snapshot_date"] >= pd.Timestamp(holdout_from)
     key = ["id", "price", "accommodates", "bedrooms", "beds", "bathrooms", "room_type",
            "property_type", "is_holdout"]
-    df = df.sort_values("snapshot_date").drop_duplicates(subset=key, keep="last")
-    print(f"{n0:,} lignes avec prix -> {len(df):,} après suppression des doublons")
-    return df.reset_index(drop=True)
+    return (df.sort_values("snapshot_date")
+              .drop_duplicates(subset=key, keep="last").reset_index(drop=True))
 
 
 def main() -> None:
-    cfg = load_config()
-    out = ROOT / cfg["data"]["processed_dir"] / "listings_all.parquet"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    df = build(ROOT / cfg["data"]["raw_dir"], cfg["data"]["holdout_from"])
-    df.to_parquet(out, index=False)
-    print(f"-> {out} {df.shape}")
-    print(df.groupby("city")["price"].describe())
+    """`make build` : bronze -> silver -> gold (cf. airbnb.data.silver / airbnb.data.gold)."""
+    from airbnb.data import gold, silver
+    silver.main()
+    gold.main()
 
 
 if __name__ == "__main__":

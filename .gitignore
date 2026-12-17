@@ -5,8 +5,9 @@ __pycache__/
 .ruff_cache/
 .DS_Store
 # données volumineuses (re-téléchargeables via `make data build`)
-data/raw/*/
-data/processed/
+data/bronze/*/
+data/silver/
+data/gold/
 data/stream/
 data/serving/
 # artefacts MLflow
@@ -19,4 +20,5 @@ reports/*.parquet
 reports/train_full.log
 catboost_info/
 docs/*.tmp
-data/raw/*.log
+data/bronze/*.log
+~$*

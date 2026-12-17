@@ -61,7 +61,7 @@ def main():
     cfg = load_config()
     ref = pd.read_parquet(ROOT / "reports" / "reference_sample.parquet")
     model = joblib.load(ROOT / cfg["serving"]["model_path"])
-    cur = pd.read_parquet(ROOT / cfg["data"]["processed_dir"] / "stream_events.parquet")
+    cur = pd.read_parquet(ROOT / cfg["data"]["gold_dir"] / "stream_events.parquet")
     cur, _ = filter_outliers(cur, cfg, model.price_bounds)
     cur = add_features(cur)
     cur_mae = None

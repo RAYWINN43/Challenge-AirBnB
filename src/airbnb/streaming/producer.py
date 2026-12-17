@@ -25,7 +25,7 @@ def load_events(cities: list[str] | None, limit: int, seed: int = 0,
     `bounds` : bornes de prix par ville apprises à l'entraînement -> même périmètre que
     l'évaluation (sinon la MAE du flux n'est pas comparable à celle du test).
     """
-    path = ROOT / load_config()["data"]["processed_dir"] / "stream_events.parquet"
+    path = ROOT / load_config()["data"]["gold_dir"] / "stream_events.parquet"
     if not path.exists():
         raise FileNotFoundError(f"{path} absent : lancer `make train` d'abord")
     df = pd.read_parquet(path)
