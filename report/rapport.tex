@@ -1,0 +1,817 @@
+% Rapport du projet « Challenge Airbnb » — compilation : tectonic rapport.tex
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------ paquets
+\usepackage{fontspec}
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.95]
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ------------------------------------------------------------------ couleurs et style
+\definecolor{accent}{HTML}{D9485F}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{soft}{HTML}{F6F7F9}
+\definecolor{line}{HTML}{E4E7EB}
+\definecolor{paris}{HTML}{257DE0}
+\definecolor{lyon}{HTML}{F47230}
+\definecolor{bordeaux}{HTML}{00B894}
+\definecolor{pbasque}{HTML}{F2A600}
+\definecolor{bronze}{HTML}{FBF0E6}
+\definecolor{bronzeB}{HTML}{C08552}
+\definecolor{silver}{HTML}{F1F3F6}
+\definecolor{silverB}{HTML}{8A94A3}
+\definecolor{gold}{HTML}{FDF6DC}
+\definecolor{goldB}{HTML}{C9A227}
+
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=accent,citecolor=ink,
+  pdftitle={Challenge Airbnb - Prédire le prix d'une nuitée},
+  pdfauthor={Groupe 13 : Antoine Blain, Evan Martin, Yan Langwana}}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\color{accent}\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\color{accent}\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{ink}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{muted}Challenge Airbnb · Prédiction du prix d'une nuitée}
+\fancyhead[R]{\sffamily\small\color{muted}IPSSI · Groupe 13}
+\fancyfoot[C]{\sffamily\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height \headrulewidth\hfill}}
+
+\captionsetup{font={small,sf},labelfont={bf,color=accent},labelsep=period,justification=raggedright,singlelinecheck=false}
+\setlist{itemsep=0.25em,topsep=0.4em}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.18}
+
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{soft},frame=single,
+  rulecolor=\color{line},framesep=6pt,xleftmargin=6pt,xrightmargin=6pt,
+  keywordstyle=\color{paris}\bfseries,commentstyle=\color{muted}\itshape,
+  stringstyle=\color{lyon},showstringspaces=false,breaklines=true,columns=fullflexible,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c c}}1 {→}{{$\rightarrow$}}1}
+
+\newtcolorbox{keybox}[1][]{enhanced,colback=soft,colframe=accent,boxrule=0pt,
+  leftrule=3pt,arc=2pt,left=10pt,right=10pt,top=6pt,bottom=6pt,fonttitle=\sffamily\bfseries,
+  coltitle=ink,title=#1,attach title to upper={\par\smallskip}}
+
+\newcommand{\eur}[1]{#1\,€}
+\newcommand{\pct}[1]{#1\,\%}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ==================================================================
+\begin{document}
+
+% ------------------------------------------------------------------ page de garde
+\begin{titlepage}
+\newgeometry{margin=2.2cm}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[accent] (current page.north west) rectangle ([yshift=-0.9cm]current page.north east);
+  \fill[soft] ([yshift=-0.9cm]current page.north west) rectangle ([yshift=-10.6cm]current page.north east);
+\end{tikzpicture}
+
+\vspace*{0.6cm}
+{\sffamily\color{muted}\large IPSSI · Intelligence artificielle et Machine Learning\par}
+\vspace{1.4cm}
+{\sffamily\bfseries\color{ink}\fontsize{30}{36}\selectfont Challenge Airbnb\par}
+\vspace{0.3cm}
+{\sffamily\color{ink}\fontsize{18}{24}\selectfont Prédire le prix d'une nuitée à Bordeaux, Lyon,\\[2pt] Paris et au Pays Basque\par}
+\vspace{0.5cm}
+{\color{accent}\rule{3cm}{2pt}\par}
+\vspace{0.4cm}
+{\sffamily\color{muted}Rapport de projet · du jeu de données brut au modèle en production\par}
+
+\vspace{2.6cm}
+\begin{minipage}[t]{0.5\textwidth}
+{\sffamily\small\color{muted}GROUPE 13\par}
+\vspace{0.2cm}
+{\large Antoine \textsc{Blain}\par}
+{\large Evan \textsc{Martin}\par}
+{\large Yan \textsc{Langwana}\par}
+\end{minipage}%
+\begin{minipage}[t]{0.45\textwidth}
+{\sffamily\small\color{muted}ENSEIGNANT\par}
+\vspace{0.2cm}
+{\large Sayf \textsc{Bejaoui}\par}
+\vspace{0.7cm}
+{\sffamily\small\color{muted}DATE\par}
+\vspace{0.2cm}
+{\large Décembre 2026\par}
+\end{minipage}
+
+\vfill
+\begin{tcolorbox}[enhanced,colback=white,colframe=line,boxrule=0.6pt,arc=3pt,left=12pt,right=12pt]
+\sffamily
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+{\color{accent}\bfseries\Large \eur{39,2}} & {\color{accent}\bfseries\Large \pct{16,1}} & {\color{accent}\bfseries\Large 0,79} & {\color{accent}\bfseries\Large 198}\\
+{\small\color{muted} erreur moyenne (MAE) sur des annonces jamais vues} &
+{\small\color{muted} erreur médiane relative} &
+{\small\color{muted} R² (contre 0,17 pour la régression simple)} &
+{\small\color{muted} snapshots Inside Airbnb collectés (2020–2026)}
+\end{tabularx}
+\end{tcolorbox}
+\vspace{0.4cm}
+{\small\color{muted}Dépôt : \url{https://github.com/RAYWINN43/Challenge-AirBnB}\par}
+\restoregeometry
+\end{titlepage}
+
+% ------------------------------------------------------------------ résumé
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+
+Ce projet répond au challenge proposé dans le cadre du cours d'intelligence artificielle et
+de machine learning : construire l'IA qui prédit le prix d'une nuitée Airbnb le plus proche
+possible de celui affiché sur la plateforme, pour Bordeaux, Lyon, Paris et le Pays Basque, à
+partir de \emph{toutes} les archives \code{listings.csv.gz} publiées par Inside Airbnb.
+
+Nous avons retrouvé \textbf{198 snapshots} (2020–2026), alors que le site n'en affiche qu'un
+par ville, et les avons organisés en \textbf{architecture médaillon} (Bronze, Silver, Gold)
+avec des contrôles qualité. Après nettoyage et dédoublonnage, \textbf{1,05 million
+d'observations} servent à comparer neuf modèles, de la régression linéaire simple demandée
+dans le sujet à un \textbf{ensemble de gradient boosting} (CatBoost, LightGBM réglé par
+Optuna, XGBoost).
+
+\begin{keybox}[Résultats principaux]
+\begin{itemize}[leftmargin=1.2em]
+  \item Sur des annonces jamais vues, le modèle final atteint une \textbf{erreur moyenne de
+        \eur{39,2}}, une \textbf{erreur médiane de \pct{16,1}} et un \textbf{R² de 0,79},
+        contre \eur{86,8}, \pct{42,5} et 0,17 pour la régression linéaire simple.
+  \item Sur le mois qui suit l'entraînement (décembre 2026), l'erreur médiane est de
+        \textbf{\pct{14,0}}, et de \textbf{\pct{19,0}} pour les annonces publiées après
+        l'entraînement.
+  \item Le modèle est servi par une \textbf{API}, une \textbf{application web}, un
+        \textbf{flux Kafka} temps réel, et suivi par une chaîne \textbf{MLOps} (MLflow,
+        intégration continue, détection de dérive, réentraînement mensuel).
+\end{itemize}
+\end{keybox}
+
+\newpage
+\begingroup\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\newpage
+
+% ==================================================================
+\section{Introduction}
+
+\subsection{Contexte et objectif}
+
+Fixer le prix d'une nuitée est la décision la plus importante d'un hôte Airbnb : trop haut,
+le logement reste vide ; trop bas, il perd du revenu. L'objectif du challenge est de proposer
+le modèle dont les prédictions sont \textbf{les plus proches des prix réellement affichés}
+sur la plateforme, pour quatre territoires aux marchés très différents : Paris (marché
+tendu, prix élevés), Lyon et Bordeaux (métropoles régionales) et le Pays Basque (marché
+littoral très saisonnier).
+
+\subsection{Mesurer la qualité d'une prédiction}
+
+Nous suivons plusieurs indicateurs complémentaires, calculés sur des annonces que le modèle
+n'a jamais vues. Pour $n$ annonces de prix réel $y_i$ et de prix prédit $\hat y_i$ :
+\begin{align*}
+\text{MAE} &= \frac1n\sum_{i}\lvert y_i-\hat y_i\rvert
+  &&\text{erreur moyenne, en euros}\\
+\text{MdAPE} &= \operatorname{médiane}_i\frac{\lvert y_i-\hat y_i\rvert}{y_i}
+  &&\text{erreur médiane relative, comparable entre villes}\\
+R^2 &= 1-\frac{\sum_i (y_i-\hat y_i)^2}{\sum_i (y_i-\bar y)^2}
+  &&\text{part de la variance expliquée}
+\end{align*}
+ainsi que la part des prédictions à $\pm\,\pct{20}$ du prix réel. La \textbf{MAE} est
+l'indicateur principal : c'est l'écart, en euros, entre le prix conseillé et le prix
+affiché. L'\textbf{erreur médiane relative} le complète, car \eur{10} d'erreur ne pèsent pas
+pareil sur une chambre à \eur{50} et sur une villa à \eur{500}.
+
+\subsection{Démarche générale}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.45cm,
+  box/.style={draw=line,fill=soft,rounded corners=3pt,minimum width=2.15cm,minimum height=1.25cm,
+              align=center,font=\sffamily\footnotesize},
+  hl/.style={box,fill=accent,draw=accent,text=white},
+  arr/.style={-{Stealth[length=2.2mm]},color=muted,thick}]
+  \node[box] (c) {\textbf{Collecte}\\198 snapshots};
+  \node[box,right=of c] (m) {\textbf{Médaillon}\\bronze→gold};
+  \node[box,right=of m] (f) {\textbf{Features}\\géo, voisins,\\hôte};
+  \node[hl,right=of f] (t) {\textbf{Modèles}\\9 modèles\\+ Optuna};
+  \node[box,right=of t] (s) {\textbf{Serving}\\API · App\\Kafka};
+  \node[box,right=of s] (o) {\textbf{MLOps}\\MLflow · CI\\dérive};
+  \foreach \a/\b in {c/m,m/f,f/t,t/s,s/o} \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption{Le pipeline de bout en bout. Chaque bloc est un module Python de \code{src/airbnb/}
+et une cible du \code{Makefile} : \code{make data}, \code{make build}, \code{make train},
+\code{make api}, \code{make app}.}
+\end{figure}
+
+Le rapport suit l'ordre du sujet : collecte (section~\ref{sec:collecte}), prétraitement et
+qualité des données (sections~\ref{sec:medaillon} et~\ref{sec:pretraitement}), analyse
+descriptive (section~\ref{sec:eda}), modélisation (sections~\ref{sec:features}
+à~\ref{sec:resultats}), puis mise en production (section~\ref{sec:prod}).
+
+% ==================================================================
+\section{Collecte des données}
+\label{sec:collecte}
+
+\subsection{Retrouver toutes les dates}
+
+La page « Get the data » d'Inside Airbnb n'affiche que le \emph{dernier} snapshot de chaque
+ville. Nous avons constaté que les archives précédentes restent servies à une adresse
+prévisible :
+
+\begin{center}\footnotesize
+\code{https://data.insideairbnb.com/france/<région>/<ville>/<AAAA-MM-JJ>/data/listings.csv.gz}
+\end{center}
+
+Le module \code{download.py} \textbf{sonde donc chaque jour depuis 2015} par des requêtes
+\code{HEAD} envoyées en parallèle (32 en même temps), conserve les dates qui répondent, puis
+télécharge les archives manquantes. Un mode \code{--incremental} ne sonde que les dates
+postérieures au dernier snapshot connu : c'est lui qu'utilise le réentraînement mensuel.
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Snapshots collectés par ville.}
+\begin{tabular}{@{}lrll@{}}
+\toprule
+Ville & Snapshots & Premier & Dernier\\
+\midrule
+{\color{lyon}\rule{6pt}{6pt}}~Lyon & 78 & 21/06/2020 & 03/12/2026\\
+{\color{pbasque}\rule{6pt}{6pt}}~Pays Basque & 60 & 12/01/2022 & 04/12/2026\\
+{\color{bordeaux}\rule{6pt}{6pt}}~Bordeaux & 46 & 16/03/2023 & 03/12/2026\\
+{\color{paris}\rule{6pt}{6pt}}~Paris & 14 & 12/11/2025 & 02/12/2026\\
+\midrule
+\textbf{Total} & \textbf{198} & \multicolumn{2}{l}{\textbf{1,6 Go compressés · 2,1 M lignes avec prix}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{../reports/figures/01_snapshots.png}
+\caption{Chronologie des snapshots. Paris n'est publié par Inside Airbnb que depuis
+novembre 2025.}
+\end{figure}
+
+% ==================================================================
+\section{Architecture médaillon et qualité des données}
+\label{sec:medaillon}
+
+Plutôt qu'un unique fichier consolidé, les données sont organisées en trois couches, chacune
+reconstruite à partir de la précédente (\code{make build}). Le modèle, l'API, le flux et le
+tableau de bord ne lisent \textbf{que} la couche Gold.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.5cm,
+  layer/.style={rounded corners=4pt,minimum width=4cm,minimum height=2.6cm,align=center,
+                font=\sffamily\small,line width=0.8pt,text width=3.7cm},
+  arr/.style={-{Stealth[length=2.6mm]},color=muted,very thick}]
+  \node[layer,fill=bronze,draw=bronzeB] (b) {{\color{bronzeB}\bfseries BRONZE · brut}\\[3pt]
+     \textbf{198 archives}\\ \code{listings.csv.gz} immuables\\ empreinte SHA-256};
+  \node[layer,fill=silver,draw=silverB,right=of b] (s) {{\color{silverB}\bfseries SILVER · nettoyé}\\[3pt]
+     \textbf{186 tables · 2,09 M lignes}\\ une table typée par snapshot\\ contrôles qualité};
+  \node[layer,fill=gold,draw=goldB,right=of s] (g) {{\color{goldB}\bfseries GOLD · prêt à l'emploi}\\[3pt]
+     \textbf{1,05 M observations}\\ table du modèle, flux,\\ indicateurs ville / quartier};
+  \draw[arr] (b) -- node[above,font=\sffamily\scriptsize,color=muted]{\code{silver.py}} (s);
+  \draw[arr] (s) -- node[above,font=\sffamily\scriptsize,color=muted]{\code{gold.py}} (g);
+\end{tikzpicture}
+\caption{Les trois couches de données.}
+\end{figure}
+
+\begin{description}[leftmargin=0pt,labelsep=0.5em,font=\sffamily\bfseries]
+\item[Bronze.] Les archives telles que publiées, jamais modifiées. Un catalogue enregistre la taille,
+  l'empreinte SHA-256 et la date d'ingestion de chaque fichier
+  (\code{data/bronze/\_catalog.csv}) : on peut toujours tout reconstruire, et une archive
+  republiée ou corrompue est détectée.
+\item[Silver.] Une table propre et typée par snapshot. Le traitement est
+  \textbf{incrémental} (seuls les nouveaux snapshots sont nettoyés) et parallélisé. Chaque
+  snapshot passe des contrôles : archive lisible, identifiants uniques et non nuls,
+  coordonnées dans la zone de la ville, prix médian plausible (\eur{20} à \eur{600}).
+\item[Gold.] Les tables métier : \code{listings\_model} (observations dédoublonnées pour le
+  modèle), \code{stream\_events} (annonces de décembre 2026 rejouées par le flux),
+  \code{kpi\_city\_snapshot} et \code{kpi\_neighbourhood} (indicateurs du tableau de bord),
+  et une fiche de lignage qui retrace les volumes de chaque couche.
+\end{description}
+
+\begin{keybox}[Constat issu des contrôles qualité]
+186 snapshots sont conformes. Les \textbf{12 snapshots publiés entre décembre 2025 et février
+2026 ne contiennent aucun prix} (toutes villes confondues) : ils sont écartés. Le rapport
+complet est versionné dans \code{reports/data\_quality.csv}, et la chaîne Bronze → Silver →
+Gold est couverte par des tests automatisés (\code{tests/test\_medallion.py}).
+\end{keybox}
+
+% ==================================================================
+\section{Prétraitement}
+\label{sec:pretraitement}
+
+Les règles de nettoyage sont appliquées snapshot par snapshot (\code{clean\_snapshot()},
+couche Silver), le dédoublonnage dans la couche Gold.
+
+\subsection*{a. Sélection des colonnes}
+Les fichiers comptent de 75 à 90 colonnes et leur schéma évolue entre 2020 et 2026. Nous en
+gardons une cinquantaine susceptibles d'expliquer le prix : caractéristiques du logement,
+localisation, profil de l'hôte, avis, disponibilité, équipements et texte de l'annonce. Les
+URL, images, textes libres de l'hôte et métadonnées de collecte sont écartés.
+
+\subsection*{b. Doublons}
+Une même annonce apparaît dans de nombreux snapshots. Lorsqu'elle réapparaît avec \textbf{le
+même prix et les mêmes caractéristiques}, elle n'apporte aucune information nouvelle et
+sur-pondérerait les annonces stables. Nous ne gardons que l'observation la plus récente :
+\textbf{2,09 M lignes → 1,05 M observations}. La période de test « future » est dédoublonnée
+séparément pour rester un vrai test.
+
+\subsection*{c. Valeurs manquantes}
+Le prix manque pour les annonces inactives (de \pct{30} à \pct{45} des lignes des snapshots récents) : ces
+lignes sont retirées, puisqu'elles n'ont pas de cible. Les autres valeurs manquantes sont
+\textbf{conservées} : les modèles d'arbres les traitent nativement (la valeur manquante est
+elle-même informative, par exemple pour une annonce sans avis), et les modèles linéaires
+utilisent une imputation par la médiane.
+
+\subsection*{d. Conversion des types}
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Principales conversions.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Valeur brute & Valeur convertie\\
+\midrule
+\code{"\$1,234.00"} & \code{1234.0}\\
+\code{"t"} / \code{"f"} & \code{1} / \code{0}\\
+\code{"95\%"} & \code{0.95}\\
+\code{"1.5 shared baths"} & \code{1.5} + indicateur « salle de bain partagée »\\
+dates (\code{host\_since}, \code{first\_review}…) & ancienneté en jours\\
+liste d'équipements & 40 indicateurs 0/1 (expressions régulières) + nombre total\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les équipements sont détectés par expressions régulières robustes aux variantes de libellés
+(« Wifi », « Fast wifi – 500 Mbps »…). Le texte fournit deux variables : la longueur de la
+description et le nombre de termes « haut de gamme » (vue mer, piscine, luxe…).
+
+\subsection*{e. Valeurs aberrantes}
+Deux niveaux de filtre :
+\begin{enumerate}
+  \item des \textbf{règles métier} : \eur{10} $\le$ prix $\le$ \eur{2\,000}, au plus 16
+        voyageurs, nuits minimum $\le 365$, coordonnées présentes ;
+  \item les \textbf{quantiles \pct{0,5} et \pct{99,5} du prix par ville}, appris \emph{sur
+        le jeu d'entraînement uniquement} puis réappliqués tels quels au test et en
+        production, afin qu'aucune information du test ne fuie dans l'entraînement.
+\end{enumerate}
+Au total, \pct{1,4} des observations sont retirées.
+
+% ==================================================================
+\section{Analyse descriptive}
+\label{sec:eda}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../reports/figures/02_price_distribution.png}
+\caption{Distribution des prix par ville (échelle logarithmique).}
+\label{fig:dist}
+\end{figure}
+
+Trois constats orientent la modélisation :
+\begin{itemize}
+  \item \textbf{Le prix est très asymétrique} (figure~\ref{fig:dist}) : beaucoup d'annonces
+        bon marché et une longue traîne de logements chers. Nous modélisons donc
+        $\log(1+\text{prix})$, ce qui revient à minimiser une erreur relative et stabilise
+        l'apprentissage.
+  \item \textbf{Paris est nettement plus cher} : prix médian de \eur{198}, contre \eur{80} à
+        Lyon, \eur{90} à Bordeaux et \eur{114} au Pays Basque.
+  \item \textbf{La capacité et le type de logement} structurent fortement le prix
+        (figure~\ref{fig:cap}), et le \textbf{Pays Basque présente un pic estival} marqué
+        (figure~\ref{fig:saison}), d'où des variables de saison.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{../reports/figures/03_price_vs_capacity.png}
+\caption{Prix médian selon le nombre de voyageurs.}
+\label{fig:cap}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{../reports/figures/04_seasonality.png}
+\caption{Prix médian par snapshot. La zone grisée correspond aux snapshots publiés sans
+aucun prix.}
+\label{fig:saison}
+\end{figure}
+
+% ==================================================================
+\section{Variables explicatives}
+\label{sec:features}
+
+\subsection{Recodage}
+La cible est $\log(1+\text{prix})$. Les variables catégorielles (ville, type de logement,
+type de bien, quartier, délai de réponse de l'hôte) voient leurs modalités rares (moins de
+30 annonces) regroupées dans une modalité \code{\_other} ; elles sont ensuite traitées
+comme catégories natives par les modèles d'arbres et encodées en one-hot pour la régression
+linéaire. Le mois du snapshot est encodé en coordonnées circulaires
+($\sin$ et $\cos$ de $2\pi\cdot\text{mois}/12$) pour que décembre et janvier soient voisins.
+
+\subsection{Variables construites}
+
+Les variables les plus utiles ne figurent pas dans les fichiers : nous les construisons.
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Familles de variables construites (106 variables au total).}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Famille & Variables\\
+\midrule
+Géographie & distance au centre-ville, distance à l'océan (Pays Basque), quartier\\
+Prix du voisinage & médiane du log-prix des 25 et des 5 annonces les plus proches (arbre
+BallTree, distance haversine), médiane des 25 plus proches du même type de logement, dispersion et distance moyenne\\
+Prix de l'hôte & prix moyen des \emph{autres} annonces du même hôte, taille de son parc\\
+Saison et ratios & mois (sin, cos), lits / voyageur, chambres / voyageur, salles de bain /
+voyageur, occupation estimée, ancienneté\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keybox}[Éviter la fuite de la cible]
+Les variables « prix du voisinage » et « prix de l'hôte » sont calculées à partir des prix,
+c'est-à-dire de la cible. Calculées naïvement, elles incluraient le prix de l'annonce
+elle-même et le modèle paraîtrait excellent sans l'être. Sur le jeu d'entraînement, elles
+sont donc calculées \textbf{hors-fold} : validation croisée en 5 plis groupés par annonce,
+où chaque annonce reçoit une valeur calculée sans elle. Sur le test et en production, les
+encodeurs sont ajustés sur tout l'entraînement. Un test automatisé vérifie l'absence de
+fuite.
+\end{keybox}
+
+\begin{lstlisting}[language=Python,caption={Encodage hors-fold du prix du voisinage (extrait de \texttt{engineering.py}).}]
+def oof_transform(self, df, y_log, n_splits=5):
+    """Version hors-fold pour le jeu d'entraînement (pas de fuite de la cible)."""
+    parts = []
+    for tr, va in GroupKFold(n_splits).split(df, groups=df["id"]):
+        knn = GeoKNNPrice(self.k).fit(df.iloc[tr], y_log[tr])
+        parts.append(knn.transform(df.iloc[va]))
+    return pd.concat(parts).loc[df.index]
+\end{lstlisting}
+
+% ==================================================================
+\section{Protocole d'évaluation}
+\label{sec:protocole}
+
+Deux précautions garantissent que les scores reflètent la performance sur de \emph{vraies}
+nouvelles annonces :
+
+\begin{enumerate}
+  \item \textbf{Holdout temporel.} Les snapshots de décembre 2026 ne sont jamais utilisés pour
+        l'entraînement. Ils constituent le « test du futur » (63\,852 observations, dont
+        2\,295 annonces apparues après l'entraînement) et alimentent le flux streaming.
+  \item \textbf{Séparation par annonce.} Une même annonce apparaît sur plusieurs snapshots.
+        Une séparation aléatoire des lignes mettrait la même annonce dans le train et dans le
+        test : le modèle la « reconnaîtrait ». Nous utilisons donc \code{GroupShuffleSplit}
+        sur l'identifiant d'annonce : \pct{80} des annonces pour l'entraînement (dont
+        \pct{10} pour la validation et l'arrêt précoce), \pct{20} pour le test.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Taille des jeux de données.}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Jeu & Observations & Usage\\
+\midrule
+Entraînement & 696\,395 & apprentissage des modèles\\
+Validation & 78\,437 & arrêt précoce, réglage Optuna, poids de l'ensemble\\
+Test & 195\,093 & évaluation finale (annonces jamais vues)\\
+Futur & 63\,852 & test temporel (décembre 2026)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================================================================
+\section{Modélisation}
+\label{sec:modeles}
+
+Nous procédons du plus simple au plus complexe, chaque modèle servant de référence au
+suivant. Toutes les expériences sont enregistrées dans \textbf{MLflow} (paramètres,
+métriques globales et par ville).
+
+\begin{description}[leftmargin=0pt,labelsep=0.5em,font=\sffamily\bfseries]
+\item[Référence.] Le prix médian de la ville et du type de logement : tout modèle doit faire
+  mieux.
+\item[Régression linéaire simple.] $\log(\text{prix}) = \beta_0 + \beta_1\cdot\text{capacité}$,
+  comme demandé dans le sujet. À Lyon, chaque voyageur supplémentaire augmente le prix
+  d'environ \pct{21} ; à Paris, de \pct{24}.
+\item[Régression linéaire multiple.] Toutes les variables numériques et les principales
+  catégorielles en one-hot, avec une régularisation Ridge ($\alpha=1$).
+\item[Random Forest.] 100 arbres, profondeur maximale 24, \pct{40} des variables par
+  séparation.
+\item[XGBoost, CatBoost, LightGBM.] Gradient boosting avec arrêt précoce sur la validation
+  et gestion native des catégories et des valeurs manquantes.
+\item[LightGBM + Optuna.] 20 essais d'optimisation bayésienne (TPE) sur le nombre de
+  feuilles, l'échantillonnage des lignes et des colonnes, et la régularisation.
+\item[Ensemble.] Moyenne pondérée de XGBoost, CatBoost et LightGBM. Les poids sont obtenus
+  par moindres carrés \emph{non négatifs} sur la validation :
+  \[\hat y = 0{,}52\,\hat y_{\text{CatBoost}} + 0{,}34\,\hat y_{\text{LightGBM}} + 0{,}14\,\hat y_{\text{XGBoost}}\]
+\end{description}
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Principaux hyperparamètres des modèles de gradient boosting.}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Modèle & Hyperparamètres\\
+\midrule
+XGBoost & 3\,000 arbres max, taux 0,08, profondeur 9, \code{hist}, catégories natives, arrêt précoce 100\\
+CatBoost & 4\,000 itérations max, taux 0,1, profondeur 8, arrêt précoce 100\\
+LightGBM & 6\,000 arbres max, taux 0,05, arrêt précoce 150 ; après Optuna : 125 feuilles,
+\pct{56} des colonnes, \pct{97} des lignes, $\lambda_1 = 0{,}61$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================================================================
+\needspace{16\baselineskip}
+\section{Résultats}
+\label{sec:resultats}
+
+\subsection{Comparaison des modèles}
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Résultats sur le jeu de test (195\,093 observations d'annonces jamais vues).}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Modèle & MAE & RMSE & R² & Erreur médiane & À $\pm$\pct{20}\\
+\midrule
+Médiane (référence) & \eur{86,2} & \eur{156,4} & 0,09 & \pct{38,9} & \pct{27}\\
+Régression linéaire simple & \eur{86,8} & \eur{149,4} & 0,17 & \pct{42,5} & \pct{23}\\
+Régression linéaire multiple & \eur{56,3} & \eur{107,3} & 0,57 & \pct{24,1} & \pct{42}\\
+Random Forest & \eur{45,6} & \eur{86,8} & 0,72 & \pct{19,4} & \pct{51}\\
+XGBoost & \eur{40,5} & \eur{77,4} & 0,78 & \pct{16,8} & \pct{57}\\
+LightGBM (défaut) & \eur{40,0} & \eur{76,7} & 0,78 & \pct{16,6} & \pct{58}\\
+LightGBM (Optuna) & \eur{39,8} & \eur{76,4} & 0,78 & \pct{16,4} & \pct{58}\\
+CatBoost & \eur{39,6} & \eur{76,1} & 0,79 & \pct{16,4} & \pct{59}\\
+\midrule
+\rowcolor{soft}\textbf{Ensemble final} & \textbf{\eur{39,2}} & \textbf{\eur{75,5}} & \textbf{0,79} & \textbf{\pct{16,1}} & \textbf{\pct{59}}\\
+\bottomrule
+\end{tabular}
+\label{tab:resultats}
+\end{table}
+
+Le passage de la régression simple à la régression multiple divise l'erreur médiane par
+près de deux : la capacité seule n'explique qu'une petite partie du prix. Les modèles
+d'arbres gagnent encore \pct{30} car ils capturent les \textbf{interactions} (un T2 n'a pas
+le même prix dans le Marais et en périphérie) et les \textbf{effets de seuil}. Les trois
+modèles de gradient boosting sont proches ; leur ensemble est le meilleur sur tous les
+indicateurs, car leurs erreurs ne sont pas parfaitement corrélées.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{../reports/figures/05_models_mae.png}
+\caption{Erreur moyenne sur le test, de la référence à l'ensemble.}
+\end{figure}
+
+\subsection{Résultats par ville}
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Modèle final par ville (jeu de test).}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Ville & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
+\midrule
+{\color{paris}\rule{6pt}{6pt}}~Paris & \eur{57,8} & \pct{16,3} & 0,74 & \pct{59}\\
+{\color{lyon}\rule{6pt}{6pt}}~Lyon & \eur{23,2} & \pct{15,8} & 0,66 & \pct{60}\\
+{\color{bordeaux}\rule{6pt}{6pt}}~Bordeaux & \eur{24,1} & \pct{14,7} & 0,77 & \pct{63}\\
+{\color{pbasque}\rule{6pt}{6pt}}~Pays Basque & \eur{37,2} & \pct{16,9} & 0,78 & \pct{57}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Paris présente la plus grande erreur en euros simplement parce que ses prix sont plus
+élevés : en pourcentage, les quatre villes sont proches (\pct{15} à \pct{17}), ce qui montre
+qu'un modèle unique généralise bien sur des marchés très différents.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../reports/figures/07_pred_vs_real.png}
+\caption{Prix prédit contre prix réel sur le test, par ville. La diagonale correspond à une
+prédiction parfaite.}
+\end{figure}
+
+\subsection{Variables les plus importantes}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{../reports/figures/08_feature_importance.png}
+\caption{Importance des variables (part du gain total des arbres LightGBM).}
+\end{figure}
+
+Le \textbf{quartier} et le \textbf{prix des logements voisins} arrivent en tête, devant la
+taille du logement (salles de bain, capacité, chambres) : la localisation explique
+l'essentiel du prix. Le prix des autres annonces de l'hôte capte son positionnement
+(gestionnaire professionnel, gamme de prix).
+
+\subsection{Test du futur}
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Performance sur décembre 2026, mois jamais vu à l'entraînement.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Population & Annonces & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
+\midrule
+Toutes les annonces & 63\,852 & \eur{42,9} & \pct{14,0} & 0,81 & \pct{65}\\
+Annonces nouvelles & 2\,295 & \eur{48,8} & \pct{19,0} & 0,61 & \pct{52}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le modèle reste performant sur le mois suivant : l'erreur médiane (\pct{14,0}) est même plus
+faible que sur le test, car beaucoup d'annonces de décembre existaient déjà (avec un
+autre prix) avant l'entraînement. Sur les \textbf{annonces réellement nouvelles}, cas d'usage
+de l'hôte qui publie son logement, l'erreur médiane est de \pct{19,0} : c'est l'estimation
+la plus honnête de la performance attendue en conditions réelles.
+
+% ==================================================================
+\section{Mise en production}
+\label{sec:prod}
+
+\subsection{Architecture}
+
+Tous les usages partagent un même objet, \code{PricePredictor}, sauvegardé dans le
+fichier \code{models/model.joblib}. Il contient les règles de préparation, les encodeurs (voisinage,
+hôte), les trois modèles et leurs poids. Ce qui est évalué est donc exactement ce qui tourne
+en production, sans risque d'écart entre l'entraînement et le service.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.9cm,
+  box/.style={draw=line,fill=soft,rounded corners=3pt,minimum width=2.7cm,minimum height=0.95cm,
+              align=center,font=\sffamily\footnotesize},
+  hl/.style={box,fill=accent,draw=accent,text=white},
+  arr/.style={-{Stealth[length=2mm]},color=muted,thick}]
+  \node[hl] (m) {\textbf{PricePredictor}\\\code{model.joblib}};
+  \node[box,above left=0.6cm and 1.2cm of m] (api) {\textbf{API FastAPI}\\\code{/predict}};
+  \node[box,above right=0.6cm and 1.2cm of m] (app) {\textbf{Web App}\\Streamlit};
+  \node[box,below left=0.6cm and 1.2cm of m] (k) {\textbf{Kafka}\\producer → consumer};
+  \node[box,below right=0.6cm and 1.2cm of m] (ml) {\textbf{MLflow}\\suivi + registre};
+  \node[box,below=1.7cm of m] (mon) {\textbf{Prometheus · Grafana}\\dérive (PSI) → réentraînement};
+  \foreach \n in {api,app,k} \draw[arr] (m) -- (\n);
+  \draw[arr] (ml) -- (m);
+  \draw[arr] (k) |- (mon);
+\end{tikzpicture}
+\caption{Les briques de production autour du modèle.}
+\end{figure}
+
+\subsection{API et application web}
+
+L'\textbf{API FastAPI} expose \code{/predict} (un logement), \code{/predict/batch} (jusqu'à
+5\,000), \code{/model-info}, \code{/health} et \code{/metrics} (Prometheus). Pour chaque
+logement, elle renvoie le prix conseillé, une \textbf{fourchette} (déciles 10 et 90 des
+erreurs du modèle : 8 annonces réelles sur 10 s'y trouvent) et une \textbf{explication} :
+l'effet, en pourcentage, de chaque caractéristique sur le prix (valeurs SHAP calculées par
+LightGBM).
+
+L'\textbf{application Streamlit} comporte quatre pages : estimation d'un prix, performance du
+modèle, streaming en direct et exploration des données.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/app_estimation.png}
+\caption{Page « Estimer un prix » : prix conseillé, fourchette, explication et annonces
+comparables à proximité.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+  \includegraphics[width=\linewidth]{figures/app_performance.png}
+  \caption{Performance du modèle.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+  \includegraphics[width=\linewidth]{figures/app_streaming.png}
+  \caption{Scoring en temps réel.}
+\end{subfigure}
+\caption{Deux autres pages de l'application.}
+\end{figure}
+
+\subsection{Streaming}
+
+Un \textbf{producer} Kafka (broker Redpanda) rejoue les annonces de décembre 2026, jamais
+vues par le modèle, sur le topic \code{listings}. Un \textbf{consumer} les lit par
+micro-lots, les score, publie les prédictions sur le topic \code{price-predictions} et les
+enregistre dans une base SQLite affichée par l'application. Il expose aussi des métriques
+Prometheus : débit, latence, erreur glissante et alerte en cas de dégradation. Sur le flux,
+l'erreur moyenne glissante est de \textbf{\eur{43,5}}, cohérente avec le test du futur, pour
+une latence inférieure à 1~ms par annonce. Un mode local permet la démonstration sans Kafka.
+
+\subsection{MLOps}
+
+\begin{itemize}
+  \item \textbf{Suivi des expériences} : chaque modèle est une exécution MLflow ; le modèle
+        final est enregistré dans le registre de modèles \code{airbnb-price-model}.
+  \item \textbf{Intégration continue} (GitHub Actions) : à chaque modification, vérification
+        du style (ruff), 14 tests automatisés (pytest) et construction de l'image Docker.
+  \item \textbf{Détection de dérive} : l'indice de stabilité de population (PSI) compare la
+        distribution des variables clés entre l'entraînement et le flux, et l'erreur du flux
+        est comparée à celle du test. Actuellement, seule la dérive du prix est modérée
+        (PSI = 0,17) et aucun réentraînement n'est requis.
+  \item \textbf{Réentraînement mensuel} automatisé : téléchargement incrémental des nouveaux
+        snapshots, mise à jour des couches médaillon, entraînement, contrôle de dérive.
+  \item \textbf{Déploiement} : \code{docker compose up} lance l'API, l'application, Kafka, le
+        consumer, MLflow, Prometheus et Grafana.
+\end{itemize}
+
+% ==================================================================
+\section{Limites et perspectives}
+
+\begin{itemize}
+  \item \textbf{Prix et date du séjour.} Le prix d'une annonce varie selon la date réservée
+        (week-end, vacances, événements). Le fichier \code{calendar.csv.gz} d'Inside Airbnb,
+        non exploité ici, permettrait de prédire un prix par date.
+  \item \textbf{Informations absentes.} Les photos, la qualité réelle de la décoration ou
+        la vue exacte influencent le prix mais ne figurent pas dans les données ; un modèle
+        de vision sur les photos est une piste.
+  \item \textbf{Historique de Paris.} Paris ne compte que 14 snapshots (depuis novembre
+        2025), contre 78 pour Lyon : l'effet saisonnier y est encore mal connu.
+  \item \textbf{Annonces nouvelles.} L'erreur est plus élevée (\pct{19}) pour une annonce sans
+        historique ; des variables issues du texte de description (embeddings) pourraient
+        la réduire.
+\end{itemize}
+
+% ==================================================================
+\section{Conclusion}
+
+Nous avons construit une chaîne complète, de la collecte des données au modèle en
+production. La collecte exhaustive (198 snapshots au lieu de 4), l'architecture médaillon
+avec contrôles qualité, des variables de voisinage calculées sans fuite et un protocole
+d'évaluation strict (séparation par annonce, test sur le mois futur) aboutissent à un modèle
+dont l'erreur médiane est de \textbf{\pct{16}} sur des annonces jamais vues, contre
+\pct{42} pour la régression linéaire simple, avec un R² de \textbf{0,79}.
+
+Au-delà du score, le projet livre un système utilisable : une API et une application qui
+expliquent leurs prédictions, un flux temps réel et une boucle MLOps qui surveille la dérive
+et réentraîne le modèle chaque mois.
+
+% ==================================================================
+\newpage
+\appendix
+\section{Reproduire les résultats}
+
+\begin{lstlisting}[language=bash]
+make setup          # environnement Python et dépendances (macOS : brew install libomp)
+make data           # bronze : découverte et téléchargement des 198 snapshots (1,6 Go)
+make build          # silver puis gold : nettoyage, contrôles qualité, dédoublonnage
+make train          # entraînement, Optuna, ensemble, MLflow (environ 1 h 20)
+make test           # 14 tests automatisés
+make app            # application web   -> http://localhost:8501
+make api            # API               -> http://localhost:8000/docs
+make stream-local   # démonstration du flux sans Kafka
+make notebook       # notebook de présentation du pipeline complet
+docker compose up   # pile complète : API, app, Kafka, MLflow, Prometheus, Grafana
+\end{lstlisting}
+
+\section{Organisation du dépôt}
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Chemin & Contenu\\
+\midrule
+\code{src/airbnb/data/} & collecte (bronze), couches silver et gold, règles de nettoyage\\
+\code{src/airbnb/features/} & valeurs aberrantes et construction des variables\\
+\code{src/airbnb/models/} & entraînement, métriques, \code{PricePredictor}, schéma d'entrée\\
+\code{src/airbnb/streaming/} & producer et consumer Kafka\\
+\code{src/airbnb/monitoring/} & dérive (PSI) et décision de réentraînement\\
+\code{api/}, \code{app/} & API FastAPI et application Streamlit\\
+\code{notebooks/} & notebook de présentation du pipeline, exécuté\\
+\code{tests/} & tests automatisés (données, médaillon, variables, modèle, API)\\
+\code{.github/workflows/} & intégration continue et réentraînement mensuel\\
+\code{reports/}, \code{slides/}, \code{report/} & métriques, figures, présentation et ce rapport\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}
