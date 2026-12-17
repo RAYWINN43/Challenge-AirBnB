@@ -4,7 +4,7 @@ export PYTHONPATH := src
 export MLFLOW_DISABLE_AGENT_HINT := 1
 export GIT_PYTHON_REFRESH := quiet
 
-.PHONY: setup data data-update build silver gold notebook train train-fast neighbourhoods figures all api app mlflow \
+.PHONY: setup data data-update build silver gold notebook train train-fast neighbourhoods figures all api app mlflow slides \
         stream-local produce consume drift retrain test lint docker-up docker-down
 
 setup:            ## environnement virtuel + dépendances
@@ -34,6 +34,9 @@ neighbourhoods:
 
 figures:          ## figures EDA + résultats pour les slides
 	$(PY) -m airbnb.reporting.figures
+
+slides: figures   ## présentation -> slides/Challenge_Airbnb_IA.pptx (Node.js requis)
+	cd slides && npm install --silent && node build_deck.js
 
 all: data build train figures
 

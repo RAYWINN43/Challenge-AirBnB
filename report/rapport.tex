@@ -20,6 +20,7 @@
 \usepackage{subcaption}
 \usepackage{float}
 \usepackage{needspace}
+\usepackage{lastpage}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage{tikz}
@@ -43,13 +44,16 @@
 \definecolor{silver}{HTML}{F1F3F6}
 \definecolor{silverB}{HTML}{8A94A3}
 \definecolor{gold}{HTML}{FDF6DC}
+\definecolor{coverMuted}{HTML}{AEB6C1}
+\definecolor{coverLine}{HTML}{3E4C59}
 \definecolor{goldB}{HTML}{C9A227}
 
 \hypersetup{colorlinks=true,linkcolor=ink,urlcolor=accent,citecolor=ink,
   pdftitle={Challenge Airbnb - Prédire le prix d'une nuitée},
   pdfauthor={Groupe 13 : Antoine Blain, Evan Martin, Yan Langwana}}
 
-\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\color{accent}\thesection}{0.8em}{}
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\tikz[baseline=(n.base)]\node[fill=accent,text=white,rounded corners=3pt,inner sep=4pt,minimum width=0.85cm,font=\sffamily\large\bfseries](n){\thesection};}{0.6em}{}
+\titleformat{name=\section,numberless}{\sffamily\Large\bfseries\color{ink}}{}{0em}{}
 \titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\color{accent}\thesubsection}{0.7em}{}
 \titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{ink}}{}{0em}{}
 \titlespacing*{\section}{0pt}{1.6em}{0.8em}
@@ -59,7 +63,8 @@
 \fancyhf{}
 \fancyhead[L]{\sffamily\small\color{muted}Challenge Airbnb · Prédiction du prix d'une nuitée}
 \fancyhead[R]{\sffamily\small\color{muted}IPSSI · Groupe 13}
-\fancyfoot[C]{\sffamily\small\color{muted}\thepage}
+\fancyfoot[R]{\sffamily\small\color{muted}\thepage\,/\,\pageref*{LastPage}}
+\fancyfoot[L]{\sffamily\small\color{muted}Groupe 13 · Blain, Martin, Langwana}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height \headrulewidth\hfill}}
 
@@ -81,6 +86,11 @@
   coltitle=ink,title=#1,attach title to upper={\par\smallskip}}
 
 \newcommand{\eur}[1]{#1\,€}
+% carte de chiffre clé
+\newcommand{\kpi}[2]{\begin{tcolorbox}[enhanced,width=0.235\linewidth,colback=soft,boxrule=0pt,arc=3pt,
+  left=8pt,right=6pt,top=8pt,bottom=8pt,nobeforeafter,box align=top]
+  {\sffamily\bfseries\color{accent}\fontsize{20}{24}\selectfont #1\par}\vspace{3pt}
+  {\sffamily\footnotesize\color{muted}\raggedright #2\par}\end{tcolorbox}}
 \newcommand{\pct}[1]{#1\,\%}
 \newcommand{\code}[1]{\texttt{#1}}
 
@@ -89,57 +99,63 @@
 
 % ------------------------------------------------------------------ page de garde
 \begin{titlepage}
-\newgeometry{margin=2.2cm}
+\newgeometry{margin=2.2cm,top=2.4cm,bottom=2cm}
 \thispagestyle{empty}
+\pagecolor{ink}\color{white}
 \begin{tikzpicture}[remember picture,overlay]
-  \fill[accent] (current page.north west) rectangle ([yshift=-0.9cm]current page.north east);
-  \fill[soft] ([yshift=-0.9cm]current page.north west) rectangle ([yshift=-10.6cm]current page.north east);
+  % motif discret : points des quatre villes
+  \foreach \x/\y/\c in {16.2/-3.2/paris,17.4/-4.4/lyon,15.4/-5.0/bordeaux,18.2/-6.1/pbasque,
+                        16.8/-6.9/paris,14.6/-3.9/lyon,18.9/-3.6/bordeaux,15.9/-7.8/pbasque}
+    \fill[\c,opacity=0.9] ([xshift=\x cm,yshift=\y cm]current page.north west) circle (0.16);
+  \foreach \x/\y in {14.1/-5.9,17.9/-8.4,19.3/-5.0,16.4/-4.2,14.9/-7.0,18.6/-7.4}
+    \fill[white,opacity=0.18] ([xshift=\x cm,yshift=\y cm]current page.north west) circle (0.1);
 \end{tikzpicture}
 
-\vspace*{0.6cm}
-{\sffamily\color{muted}\large IPSSI · Intelligence artificielle et Machine Learning\par}
-\vspace{1.4cm}
-{\sffamily\bfseries\color{ink}\fontsize{30}{36}\selectfont Challenge Airbnb\par}
+{\sffamily\bfseries\small\color{accent}\addfontfeatures{LetterSpace=8} IPSSI · INTELLIGENCE ARTIFICIELLE ET MACHINE LEARNING\par}
+\vspace{3.2cm}
+{\sffamily\color{coverMuted}\large Rapport de projet\par}
 \vspace{0.3cm}
-{\sffamily\color{ink}\fontsize{18}{24}\selectfont Prédire le prix d'une nuitée à Bordeaux, Lyon,\\[2pt] Paris et au Pays Basque\par}
-\vspace{0.5cm}
-{\color{accent}\rule{3cm}{2pt}\par}
-\vspace{0.4cm}
-{\sffamily\color{muted}Rapport de projet · du jeu de données brut au modèle en production\par}
+{\sffamily\bfseries\fontsize{38}{44}\selectfont Challenge Airbnb\par}
+\vspace{0.35cm}
+{\sffamily\fontsize{19}{25}\selectfont Prédire le prix d'une nuitée à Bordeaux,\\[1pt] Lyon, Paris et au Pays Basque\par}
+\vspace{0.6cm}
+{\sffamily\color{coverMuted}De la donnée brute au modèle en production\par}
 
-\vspace{2.6cm}
-\begin{minipage}[t]{0.5\textwidth}
-{\sffamily\small\color{muted}GROUPE 13\par}
-\vspace{0.2cm}
-{\large Antoine \textsc{Blain}\par}
-{\large Evan \textsc{Martin}\par}
-{\large Yan \textsc{Langwana}\par}
-\end{minipage}%
-\begin{minipage}[t]{0.45\textwidth}
-{\sffamily\small\color{muted}ENSEIGNANT\par}
-\vspace{0.2cm}
-{\large Sayf \textsc{Bejaoui}\par}
-\vspace{0.7cm}
-{\sffamily\small\color{muted}DATE\par}
-\vspace{0.2cm}
-{\large Décembre 2026\par}
-\end{minipage}
+\vspace{2.2cm}
+{\sffamily
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+{\color{accent}\bfseries\fontsize{24}{28}\selectfont \eur{39,2}} &
+{\color{accent}\bfseries\fontsize{24}{28}\selectfont \pct{16,1}} &
+{\color{accent}\bfseries\fontsize{24}{28}\selectfont 0,79} &
+{\color{accent}\bfseries\fontsize{24}{28}\selectfont 198}\\[4pt]
+{\small\color{coverMuted} erreur moyenne sur des annonces jamais vues} &
+{\small\color{coverMuted} erreur médiane relative} &
+{\small\color{coverMuted} R² du modèle final} &
+{\small\color{coverMuted} snapshots Inside Airbnb collectés}
+\end{tabularx}}
 
 \vfill
-\begin{tcolorbox}[enhanced,colback=white,colframe=line,boxrule=0.6pt,arc=3pt,left=12pt,right=12pt]
-\sffamily
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-{\color{accent}\bfseries\Large \eur{39,2}} & {\color{accent}\bfseries\Large \pct{16,1}} & {\color{accent}\bfseries\Large 0,79} & {\color{accent}\bfseries\Large 198}\\
-{\small\color{muted} erreur moyenne (MAE) sur des annonces jamais vues} &
-{\small\color{muted} erreur médiane relative} &
-{\small\color{muted} R² (contre 0,17 pour la régression simple)} &
-{\small\color{muted} snapshots Inside Airbnb collectés (2020–2026)}
-\end{tabularx}
-\end{tcolorbox}
-\vspace{0.4cm}
-{\small\color{muted}Dépôt : \url{https://github.com/RAYWINN43/Challenge-AirBnB}\par}
+{\color{coverLine}\rule{\linewidth}{0.5pt}\par}
+\vspace{0.5cm}
+{\sffamily
+\begin{minipage}[t]{0.42\textwidth}
+{\scriptsize\bfseries\color{coverMuted}\addfontfeatures{LetterSpace=8}GROUPE 13\par}
+\vspace{0.15cm}
+Antoine \textsc{Blain}\\ Evan \textsc{Martin}\\ Yan \textsc{Langwana}
+\end{minipage}%
+\begin{minipage}[t]{0.3\textwidth}
+{\scriptsize\bfseries\color{coverMuted}\addfontfeatures{LetterSpace=8}ENSEIGNANT\par}
+\vspace{0.15cm}
+Sayf \textsc{Bejaoui}
+\end{minipage}%
+\begin{minipage}[t]{0.28\textwidth}
+{\scriptsize\bfseries\color{coverMuted}\addfontfeatures{LetterSpace=8}DATE\par}
+\vspace{0.15cm}
+Décembre 2026
+\end{minipage}}
 \restoregeometry
 \end{titlepage}
+\nopagecolor\color{ink}
 
 % ------------------------------------------------------------------ résumé
 \section*{Résumé}
@@ -155,21 +171,31 @@ par ville, et les avons organisés en \textbf{architecture médaillon} (Bronze, 
 avec des contrôles qualité. Après nettoyage et dédoublonnage, \textbf{1,05 million
 d'observations} servent à comparer neuf modèles, de la régression linéaire simple demandée
 dans le sujet à un \textbf{ensemble de gradient boosting} (CatBoost, LightGBM réglé par
-Optuna, XGBoost).
+Optuna, XGBoost). Le modèle est servi par une API, une application web et un flux Kafka, et
+suivi par une chaîne MLOps.
 
-\begin{keybox}[Résultats principaux]
-\begin{itemize}[leftmargin=1.2em]
-  \item Sur des annonces jamais vues, le modèle final atteint une \textbf{erreur moyenne de
-        \eur{39,2}}, une \textbf{erreur médiane de \pct{16,1}} et un \textbf{R² de 0,79},
-        contre \eur{86,8}, \pct{42,5} et 0,17 pour la régression linéaire simple.
-  \item Sur le mois qui suit l'entraînement (décembre 2026), l'erreur médiane est de
-        \textbf{\pct{14,0}}, et de \textbf{\pct{19,0}} pour les annonces publiées après
-        l'entraînement.
-  \item Le modèle est servi par une \textbf{API}, une \textbf{application web}, un
-        \textbf{flux Kafka} temps réel, et suivi par une chaîne \textbf{MLOps} (MLflow,
-        intégration continue, détection de dérive, réentraînement mensuel).
-\end{itemize}
-\end{keybox}
+\vspace{0.3em}
+\noindent
+\kpi{\eur{39,2}}{erreur moyenne\\(\eur{86,8} en régression simple)}\hfill
+\kpi{\pct{16,1}}{erreur médiane\\(\pct{42,5} en régression simple)}\hfill
+\kpi{\pct{14,0}}{erreur médiane sur\\décembre 2026, jamais vu}\hfill
+\kpi{\pct{19,0}}{sur les annonces\\publiées après l'entraînement}
+
+\vspace{1em}
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Fiche du projet.}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X@{}}
+\toprule
+Établissement & IPSSI · cours « Intelligence artificielle et Machine Learning »\\
+Enseignant & Sayf Bejaoui\\
+Groupe 13 & Antoine Blain, Evan Martin, Yan Langwana\\
+Données & Inside Airbnb, 198 snapshots \code{listings.csv.gz} (2020–2026), 4 territoires\\
+Livrables & dépôt GitHub, modèle, API, application web, streaming, MLOps, présentation, notebook, rapport\\
+Dépôt & \url{https://github.com/RAYWINN43/Challenge-AirBnB}\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \newpage
 \begingroup\setlength{\parskip}{0pt}\tableofcontents\endgroup
@@ -255,7 +281,7 @@ postérieures au dernier snapshot connu : c'est lui qu'utilise le réentraîneme
 \caption{Snapshots collectés par ville.}
 \begin{tabular}{@{}lrll@{}}
 \toprule
-Ville & Snapshots & Premier & Dernier\\
+\rowcolor{soft}Ville & Snapshots & Premier & Dernier\\
 \midrule
 {\color{lyon}\rule{6pt}{6pt}}~Lyon & 78 & 21/06/2020 & 03/12/2026\\
 {\color{pbasque}\rule{6pt}{6pt}}~Pays Basque & 60 & 12/01/2022 & 04/12/2026\\
@@ -355,7 +381,7 @@ utilisent une imputation par la médiane.
 \caption{Principales conversions.}
 \begin{tabular}{@{}ll@{}}
 \toprule
-Valeur brute & Valeur convertie\\
+\rowcolor{soft}Valeur brute & Valeur convertie\\
 \midrule
 \code{"\$1,234.00"} & \code{1234.0}\\
 \code{"t"} / \code{"f"} & \code{1} / \code{0}\\
@@ -399,7 +425,7 @@ Trois constats orientent la modélisation :
         bon marché et une longue traîne de logements chers. Nous modélisons donc
         $\log(1+\text{prix})$, ce qui revient à minimiser une erreur relative et stabilise
         l'apprentissage.
-  \item \textbf{Paris est nettement plus cher} : prix médian de \eur{198}, contre \eur{80} à
+  \item \textbf{Paris est nettement plus cher} : prix médian de \eur{197}, contre \eur{80} à
         Lyon, \eur{90} à Bordeaux et \eur{114} au Pays Basque.
   \item \textbf{La capacité et le type de logement} structurent fortement le prix
         (figure~\ref{fig:cap}), et le \textbf{Pays Basque présente un pic estival} marqué
@@ -442,7 +468,7 @@ Les variables les plus utiles ne figurent pas dans les fichiers : nous les const
 \caption{Familles de variables construites (106 variables au total).}
 \begin{tabularx}{\linewidth}{@{}l X@{}}
 \toprule
-Famille & Variables\\
+\rowcolor{soft}Famille & Variables\\
 \midrule
 Géographie & distance au centre-ville, distance à l'océan (Pays Basque), quartier\\
 Prix du voisinage & médiane du log-prix des 25 et des 5 annonces les plus proches (arbre
@@ -497,7 +523,7 @@ nouvelles annonces :
 \caption{Taille des jeux de données.}
 \begin{tabular}{@{}lrl@{}}
 \toprule
-Jeu & Observations & Usage\\
+\rowcolor{soft}Jeu & Observations & Usage\\
 \midrule
 Entraînement & 696\,395 & apprentissage des modèles\\
 Validation & 78\,437 & arrêt précoce, réglage Optuna, poids de l'ensemble\\
@@ -539,7 +565,7 @@ métriques globales et par ville).
 \caption{Principaux hyperparamètres des modèles de gradient boosting.}
 \begin{tabularx}{\linewidth}{@{}l X@{}}
 \toprule
-Modèle & Hyperparamètres\\
+\rowcolor{soft}Modèle & Hyperparamètres\\
 \midrule
 XGBoost & 3\,000 arbres max, taux 0,08, profondeur 9, \code{hist}, catégories natives, arrêt précoce 100\\
 CatBoost & 4\,000 itérations max, taux 0,1, profondeur 8, arrêt précoce 100\\
@@ -561,7 +587,7 @@ LightGBM & 6\,000 arbres max, taux 0,05, arrêt précoce 150 ; après Optuna : 1
 \caption{Résultats sur le jeu de test (195\,093 observations d'annonces jamais vues).}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Modèle & MAE & RMSE & R² & Erreur médiane & À $\pm$\pct{20}\\
+\rowcolor{soft}Modèle & MAE & RMSE & R² & Erreur médiane & À $\pm$\pct{20}\\
 \midrule
 Médiane (référence) & \eur{86,2} & \eur{156,4} & 0,09 & \pct{38,9} & \pct{27}\\
 Régression linéaire simple & \eur{86,8} & \eur{149,4} & 0,17 & \pct{42,5} & \pct{23}\\
@@ -598,7 +624,7 @@ indicateurs, car leurs erreurs ne sont pas parfaitement corrélées.
 \caption{Modèle final par ville (jeu de test).}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Ville & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
+\rowcolor{soft}Ville & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
 \midrule
 {\color{paris}\rule{6pt}{6pt}}~Paris & \eur{57,8} & \pct{16,3} & 0,74 & \pct{59}\\
 {\color{lyon}\rule{6pt}{6pt}}~Lyon & \eur{23,2} & \pct{15,8} & 0,66 & \pct{60}\\
@@ -639,7 +665,7 @@ l'essentiel du prix. Le prix des autres annonces de l'hôte capte son positionne
 \caption{Performance sur décembre 2026, mois jamais vu à l'entraînement.}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Population & Annonces & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
+\rowcolor{soft}Population & Annonces & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
 \midrule
 Toutes les annonces & 63\,852 & \eur{42,9} & \pct{14,0} & 0,81 & \pct{65}\\
 Annonces nouvelles & 2\,295 & \eur{48,8} & \pct{19,0} & 0,61 & \pct{52}\\
@@ -798,7 +824,7 @@ docker compose up   # pile complète : API, app, Kafka, MLflow, Prometheus, Graf
 \centering\sffamily\small
 \begin{tabularx}{\linewidth}{@{}l X@{}}
 \toprule
-Chemin & Contenu\\
+\rowcolor{soft}Chemin & Contenu\\
 \midrule
 \code{src/airbnb/data/} & collecte (bronze), couches silver et gold, règles de nettoyage\\
 \code{src/airbnb/features/} & valeurs aberrantes et construction des variables\\

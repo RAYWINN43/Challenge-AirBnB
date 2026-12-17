@@ -22,3 +22,4 @@ catboost_info/
 docs/*.tmp
 data/bronze/*.log
 ~$*
+slides/node_modules/

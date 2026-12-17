@@ -48,6 +48,7 @@ make data           # découvre et télécharge les 198 snapshots (~1,6 Go)
 make build          # médaillon : bronze -> silver (nettoyage + qualité) -> gold
 make train          # entraîne + compare + tune + enregistre (MLflow)   [~1-2 h sur un laptop]
 make figures        # figures des slides -> reports/figures/
+make slides         # présentation (11 slides, Node.js) -> slides/Challenge_Airbnb_IA.pptx
 
 make api            # http://localhost:8000/docs
 make app            # http://localhost:8501
@@ -227,5 +228,5 @@ api/                         FastAPI
 app/                         Streamlit (front)
 tests/                       pytest
 monitoring/                  Prometheus + Grafana
-slides/                      présentation
+slides/                      présentation (build_deck.js -> .pptx)
 ```

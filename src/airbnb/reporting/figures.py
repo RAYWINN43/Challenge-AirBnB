@@ -61,7 +61,7 @@ def fig_eda():
         ax.set_xticks([20, 100, 500], ["20", "100", "500"])
         ax.minorticks_off()
     axes[0].set_ylabel("annonces")
-    fig.supxlabel("prix / nuit (€, échelle log)", color=INK2, fontsize=11)
+    fig.supxlabel("prix / nuit (€, échelle log)", color=INK2, fontsize=11, y=-0.06)
     _save(fig, "02_price_distribution.png")
 
     # prix vs capacité

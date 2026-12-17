@@ -1,0 +1,7 @@
+{
+  "name": "challenge-airbnb-slides",
+  "private": true,
+  "description": "Génère slides/Challenge_Airbnb_IA.pptx à partir de reports/",
+  "scripts": { "build": "node build_deck.js" },
+  "dependencies": { "pptxgenjs": "^3.12.0" }
+}
