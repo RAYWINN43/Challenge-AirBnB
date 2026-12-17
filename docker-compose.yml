@@ -63,9 +63,10 @@ services:
     # Le dossier du projet est monté (pas le fichier mlflow.db seul) : si la base manque,
     # Docker créerait un dossier vide à sa place. --allowed-hosts : MLflow 3 refuse sinon
     # les requêtes arrivant par l'IP publique du serveur (« Invalid Host header »).
+    # --workers 1 : 4 processus par défaut, tués faute de mémoire sur un petit serveur.
     command: >
       mlflow server --backend-store-uri sqlite:////project/mlflow.db
-      --default-artifact-root /project/mlruns --host 0.0.0.0 --port 5000
+      --default-artifact-root /project/mlruns --host 0.0.0.0 --port 5000 --workers 1
       --allowed-hosts "${MLFLOW_ALLOWED_HOSTS:-*}"
     volumes:
       - .:/project
