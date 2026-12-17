@@ -1,0 +1,1235 @@
+{
+ "bordeaux": [
+  {
+   "name": "3M-Bourgailh",
+   "lat": 44.80322,
+   "lon": -0.6724
+  },
+  {
+   "name": "Ambars-et-Lagrave",
+   "lat": 44.93272561912152,
+   "lon": -0.49442
+  },
+  {
+   "name": "Ambs",
+   "lat": 45.00633,
+   "lon": -0.53169
+  },
+  {
+   "name": "Arago-La Chataigneraie",
+   "lat": 44.79238,
+   "lon": -0.64456
+  },
+  {
+   "name": "Arlac",
+   "lat": 44.8236,
+   "lon": -0.62236
+  },
+  {
+   "name": "Artigues-Prs-Bordeaux",
+   "lat": 44.86013,
+   "lon": -0.4867
+  },
+  {
+   "name": "Bassens",
+   "lat": 44.90187,
+   "lon": -0.51287
+  },
+  {
+   "name": "Beaudsert",
+   "lat": 44.83780979474891,
+   "lon": -0.6842001999999999
+  },
+  {
+   "name": "Beutre",
+   "lat": 44.81537779249152,
+   "lon": -0.6977
+  },
+  {
+   "name": "Bgles",
+   "lat": 44.80751,
+   "lon": -0.55403
+  },
+  {
+   "name": "Blanquefort",
+   "lat": 44.91303807316503,
+   "lon": -0.6358665972948074
+  },
+  {
+   "name": "Bordeaux Maritime",
+   "lat": 44.86461,
+   "lon": -0.5594123
+  },
+  {
+   "name": "Bordeaux Sud",
+   "lat": 44.83018313183335,
+   "lon": -0.56574
+  },
+  {
+   "name": "Bouliac",
+   "lat": 44.8193659,
+   "lon": -0.50449
+  },
+  {
+   "name": "Bourran",
+   "lat": 44.8440352,
+   "lon": -0.6350908461237882
+  },
+  {
+   "name": "Brivazac-Candau",
+   "lat": 44.80691413271778,
+   "lon": -0.6136237
+  },
+  {
+   "name": "Bruges",
+   "lat": 44.879276275634766,
+   "lon": -0.60292131873703
+  },
+  {
+   "name": "Cap de Bos",
+   "lat": 44.789519999999996,
+   "lon": -0.6846067
+  },
+  {
+   "name": "Capeyron",
+   "lat": 44.85126,
+   "lon": -0.64669
+  },
+  {
+   "name": "Carbon-Blanc",
+   "lat": 44.89483,
+   "lon": -0.5046666652889823
+  },
+  {
+   "name": "Casino",
+   "lat": 44.80803,
+   "lon": -0.62957
+  },
+  {
+   "name": "Caudran",
+   "lat": 44.84923,
+   "lon": -0.61172
+  },
+  {
+   "name": "Centre ville (Bordeaux)",
+   "lat": 44.840318100000005,
+   "lon": -0.57792
+  },
+  {
+   "name": "Centre ville (Merignac)",
+   "lat": 44.8401825,
+   "lon": -0.65003
+  },
+  {
+   "name": "Chartrons - Grand Parc - Jardin Public",
+   "lat": 44.85329,
+   "lon": -0.57523
+  },
+  {
+   "name": "Chemin Long",
+   "lat": 44.8208,
+   "lon": -0.66299
+  },
+  {
+   "name": "Chiquet-Fontaudin",
+   "lat": 44.8021897,
+   "lon": -0.621875
+  },
+  {
+   "name": "Eysines",
+   "lat": 44.88162,
+   "lon": -0.64255
+  },
+  {
+   "name": "Floirac",
+   "lat": 44.83639,
+   "lon": -0.5277988279097694
+  },
+  {
+   "name": "France Alouette",
+   "lat": 44.7942,
+   "lon": -0.6717
+  },
+  {
+   "name": "Gambetta-Mairie-Lissandre",
+   "lat": 44.8543843,
+   "lon": -0.53472
+  },
+  {
+   "name": "Gradignan",
+   "lat": 44.77224781904159,
+   "lon": -0.61268
+  },
+  {
+   "name": "La Bastide",
+   "lat": 44.844187,
+   "lon": -0.551926
+  },
+  {
+   "name": "La Glacire",
+   "lat": 44.8336,
+   "lon": -0.62269
+  },
+  {
+   "name": "La Paillre-Compostelle",
+   "lat": 44.79455118883569,
+   "lon": -0.6072
+  },
+  {
+   "name": "Le Bourg",
+   "lat": 44.80581147353571,
+   "lon": -0.63292
+  },
+  {
+   "name": "Le Bouscat",
+   "lat": 44.86443844741774,
+   "lon": -0.59756
+  },
+  {
+   "name": "Le Burck",
+   "lat": 44.815889999999996,
+   "lon": -0.63981
+  },
+  {
+   "name": "Le Haillan",
+   "lat": 44.87708,
+   "lon": -0.6784279999999999
+  },
+  {
+   "name": "Le Monteil",
+   "lat": 44.80319,
+   "lon": -0.6535
+  },
+  {
+   "name": "Le Taillan-Mdoc",
+   "lat": 44.90793,
+   "lon": -0.67805
+  },
+  {
+   "name": "Le Vallon-Les Echoppes",
+   "lat": 44.81292,
+   "lon": -0.62575
+  },
+  {
+   "name": "Les Eyquems",
+   "lat": 44.83084,
+   "lon": -0.64752
+  },
+  {
+   "name": "Lormont",
+   "lat": 44.87541,
+   "lon": -0.5223162
+  },
+  {
+   "name": "Magonty",
+   "lat": 44.79462,
+   "lon": -0.69644
+  },
+  {
+   "name": "Martignas-sur-Jalle",
+   "lat": 44.84459,
+   "lon": -0.7828
+  },
+  {
+   "name": "Nansouty - Saint Gens",
+   "lat": 44.82338,
+   "lon": -0.5726764883613586
+  },
+  {
+   "name": "Nos",
+   "lat": 44.81132,
+   "lon": -0.6392342197163314
+  },
+  {
+   "name": "Palmer-Gravires-Cavailles",
+   "lat": 44.85760592325986,
+   "lon": -0.522562
+  },
+  {
+   "name": "Parempuyre",
+   "lat": 44.94913,
+   "lon": -0.6048972296237946
+  },
+  {
+   "name": "Plaisance-Loret-Maregue",
+   "lat": 44.85275,
+   "lon": -0.50999
+  },
+  {
+   "name": "Saige",
+   "lat": 44.78994558343916,
+   "lon": -0.63527
+  },
+  {
+   "name": "Saint Augustin - Tauzin - Alphonse Dupeux",
+   "lat": 44.83185510000001,
+   "lon": -0.58818
+  },
+  {
+   "name": "Saint-Aubin-de-Mdoc",
+   "lat": 44.91792091248013,
+   "lon": -0.73262
+  },
+  {
+   "name": "Saint-Louis-de-Montferrand",
+   "lat": 44.953625,
+   "lon": -0.53373
+  },
+  {
+   "name": "Saint-Mdard-en-Jalles",
+   "lat": 44.89388,
+   "lon": -0.72711
+  },
+  {
+   "name": "Saint-Vincent-de-Paul",
+   "lat": 44.955515000000005,
+   "lon": -0.472295
+  },
+  {
+   "name": "Sardine",
+   "lat": 44.79934,
+   "lon": -0.6315301
+  },
+  {
+   "name": "Talence",
+   "lat": 44.8120242,
+   "lon": -0.58686
+  },
+  {
+   "name": "Toctoucau",
+   "lat": 44.76837146045884,
+   "lon": -0.72544
+  },
+  {
+   "name": "Verthamon",
+   "lat": 44.81773,
+   "lon": -0.61393
+  },
+  {
+   "name": "Villenave-d'Ornon",
+   "lat": 44.77535,
+   "lon": -0.5698925
+  }
+ ],
+ "lyon": [
+  {
+   "name": "1er Arrondissement",
+   "lat": 45.76965,
+   "lon": 4.83289
+  },
+  {
+   "name": "2e Arrondissement",
+   "lat": 45.7556663,
+   "lon": 4.8313938
+  },
+  {
+   "name": "3e Arrondissement",
+   "lat": 45.75636,
+   "lon": 4.8640515
+  },
+  {
+   "name": "4e Arrondissement",
+   "lat": 45.77706701645809,
+   "lon": 4.832535
+  },
+  {
+   "name": "5e Arrondissement",
+   "lat": 45.7595743,
+   "lon": 4.82422
+  },
+  {
+   "name": "6e Arrondissement",
+   "lat": 45.76818,
+   "lon": 4.8536513
+  },
+  {
+   "name": "7e Arrondissement",
+   "lat": 45.7475013,
+   "lon": 4.84209
+  },
+  {
+   "name": "8e Arrondissement",
+   "lat": 45.737764999999996,
+   "lon": 4.86746
+  },
+  {
+   "name": "9e Arrondissement",
+   "lat": 45.77593,
+   "lon": 4.806443779850523
+  }
+ ],
+ "paris": [
+  {
+   "name": "Batignolles-Monceau",
+   "lat": 48.8850184,
+   "lon": 2.3111259937286377
+  },
+  {
+   "name": "Bourse",
+   "lat": 48.8678239,
+   "lon": 2.3483
+  },
+  {
+   "name": "Buttes-Chaumont",
+   "lat": 48.8829822,
+   "lon": 2.3820431
+  },
+  {
+   "name": "Buttes-Montmartre",
+   "lat": 48.88883,
+   "lon": 2.34257
+  },
+  {
+   "name": "Entrepôt",
+   "lat": 48.87331262834331,
+   "lon": 2.35962
+  },
+  {
+   "name": "Gobelins",
+   "lat": 48.82862,
+   "lon": 2.3560766873684704
+  },
+  {
+   "name": "Hôtel-de-Ville",
+   "lat": 48.85634,
+   "lon": 2.35704
+  },
+  {
+   "name": "Louvre",
+   "lat": 48.86329,
+   "lon": 2.341762032414235
+  },
+  {
+   "name": "Luxembourg",
+   "lat": 48.85176,
+   "lon": 2.33527
+  },
+  {
+   "name": "Ménilmontant",
+   "lat": 48.8673,
+   "lon": 2.39781
+  },
+  {
+   "name": "Observatoire",
+   "lat": 48.8312,
+   "lon": 2.3249649999999997
+  },
+  {
+   "name": "Opéra",
+   "lat": 48.8782,
+   "lon": 2.33954
+  },
+  {
+   "name": "Palais-Bourbon",
+   "lat": 48.8571,
+   "lon": 2.30834
+  },
+  {
+   "name": "Panthéon",
+   "lat": 48.84485,
+   "lon": 2.3489023000001907
+  },
+  {
+   "name": "Passy",
+   "lat": 48.8607,
+   "lon": 2.27905
+  },
+  {
+   "name": "Popincourt",
+   "lat": 48.85967825,
+   "lon": 2.377
+  },
+  {
+   "name": "Reuilly",
+   "lat": 48.8459,
+   "lon": 2.3883462
+  },
+  {
+   "name": "Temple",
+   "lat": 48.86375914818541,
+   "lon": 2.35861
+  },
+  {
+   "name": "Vaugirard",
+   "lat": 48.843786,
+   "lon": 2.2949
+  },
+  {
+   "name": "Élysée",
+   "lat": 48.8727,
+   "lon": 2.3108
+  }
+ ],
+ "pays-basque": [
+  {
+   "name": "Ahaxe-Alciette-Bascassan",
+   "lat": 43.14479,
+   "lon": -1.16919
+  },
+  {
+   "name": "Ahetze",
+   "lat": 43.40439,
+   "lon": -1.57187
+  },
+  {
+   "name": "Aincille",
+   "lat": 43.14382,
+   "lon": -1.19496
+  },
+  {
+   "name": "Ainharp",
+   "lat": 43.272921241095,
+   "lon": -0.913792522348
+  },
+  {
+   "name": "Ainhice-Mongelos",
+   "lat": 43.20706849999999,
+   "lon": -1.15861
+  },
+  {
+   "name": "Ainhoa",
+   "lat": 43.306182,
+   "lon": -1.49515
+  },
+  {
+   "name": "Aldudes",
+   "lat": 43.09707,
+   "lon": -1.42748
+  },
+  {
+   "name": "Alos-Sibas-Abense",
+   "lat": 43.10898,
+   "lon": -0.8704458191930723
+  },
+  {
+   "name": "AlÃ§ay-AlÃ§abÃ©hÃ©ty-Sunharette",
+   "lat": 43.101733,
+   "lon": -0.9314597328185981
+  },
+  {
+   "name": "Amendeuix-Oneix",
+   "lat": 43.33518431522989,
+   "lon": -1.0372
+  },
+  {
+   "name": "Amorots-Succos",
+   "lat": 43.36592427979769,
+   "lon": -1.11283
+  },
+  {
+   "name": "Anglet",
+   "lat": 43.4932,
+   "lon": -1.5219591557979584
+  },
+  {
+   "name": "Anhaux",
+   "lat": 43.16883,
+   "lon": -1.286324
+  },
+  {
+   "name": "Arbonne",
+   "lat": 43.4273,
+   "lon": -1.54709
+  },
+  {
+   "name": "Arbouet-Sussaute",
+   "lat": 43.35929698560719,
+   "lon": -0.979046884392273
+  },
+  {
+   "name": "ArbÃ©rats-SillÃ¨gue",
+   "lat": 43.34806,
+   "lon": -0.9909
+  },
+  {
+   "name": "Arcangues",
+   "lat": 43.43636,
+   "lon": -1.52384
+  },
+  {
+   "name": "Arhansus",
+   "lat": 43.25748,
+   "lon": -1.03893
+  },
+  {
+   "name": "Armendarits",
+   "lat": 43.30141,
+   "lon": -1.16739
+  },
+  {
+   "name": "ArnÃ©guy",
+   "lat": 43.09775,
+   "lon": -1.2890454
+  },
+  {
+   "name": "Aroue-Ithorots-OlhaÃ¯by",
+   "lat": 43.3114,
+   "lon": -0.90865
+  },
+  {
+   "name": "Arrast-Larrebieu",
+   "lat": 43.29732,
+   "lon": -0.84469
+  },
+  {
+   "name": "Arraute-Charritte",
+   "lat": 43.40696,
+   "lon": -1.10723
+  },
+  {
+   "name": "Ascain",
+   "lat": 43.348578470285936,
+   "lon": -1.628839150071144
+  },
+  {
+   "name": "Ascarat",
+   "lat": 43.1705759,
+   "lon": -1.25568
+  },
+  {
+   "name": "Aussurucq",
+   "lat": 43.14096,
+   "lon": -0.94795
+  },
+  {
+   "name": "Ayherre",
+   "lat": 43.39272,
+   "lon": -1.25247
+  },
+  {
+   "name": "AÃ¯cirits-Camou-Suhast",
+   "lat": 43.36917,
+   "lon": -1.01911
+  },
+  {
+   "name": "Banca",
+   "lat": 43.12535858154297,
+   "lon": -1.3746197120180184
+  },
+  {
+   "name": "Barcus",
+   "lat": 43.18641,
+   "lon": -0.77383
+  },
+  {
+   "name": "Bardos",
+   "lat": 43.473523982725446,
+   "lon": -1.20392
+  },
+  {
+   "name": "Bassussarry",
+   "lat": 43.44442071557421,
+   "lon": -1.504453882424564
+  },
+  {
+   "name": "Bayonne",
+   "lat": 43.4918603155589,
+   "lon": -1.47414
+  },
+  {
+   "name": "Bergouey-Viellenave",
+   "lat": 43.41987,
+   "lon": -1.0712
+  },
+  {
+   "name": "Berrogain-Laruns",
+   "lat": 43.24839,
+   "lon": -0.85876
+  },
+  {
+   "name": "Beyrie-sur-Joyeuse",
+   "lat": 43.31906905279411,
+   "lon": -1.0815
+  },
+  {
+   "name": "Biarritz",
+   "lat": 43.48071,
+   "lon": -1.5573
+  },
+  {
+   "name": "Bidache",
+   "lat": 43.47852,
+   "lon": -1.14036
+  },
+  {
+   "name": "Bidarray",
+   "lat": 43.2648,
+   "lon": -1.34894
+  },
+  {
+   "name": "Bidart",
+   "lat": 43.439175,
+   "lon": -1.58558
+  },
+  {
+   "name": "Biriatou",
+   "lat": 43.33785,
+   "lon": -1.743278
+  },
+  {
+   "name": "Bonloc",
+   "lat": 43.36649,
+   "lon": -1.265591276237222
+  },
+  {
+   "name": "Boucau",
+   "lat": 43.52880734163946,
+   "lon": -1.480253
+  },
+  {
+   "name": "Briscous",
+   "lat": 43.46105,
+   "lon": -1.33255
+  },
+  {
+   "name": "Bunus",
+   "lat": 43.20172,
+   "lon": -1.07182
+  },
+  {
+   "name": "Bustince-Iriberry",
+   "lat": 43.17801,
+   "lon": -1.19227
+  },
+  {
+   "name": "BÃ©guios",
+   "lat": 43.3592,
+   "lon": -1.094175
+  },
+  {
+   "name": "BÃ©hasque-Lapiste",
+   "lat": 43.3265,
+   "lon": -1.0073
+  },
+  {
+   "name": "BÃ©horlÃ©guy",
+   "lat": 43.13212,
+   "lon": -1.10704
+  },
+  {
+   "name": "Cambo-les-Bains",
+   "lat": 43.36021435422852,
+   "lon": -1.398224633034773
+  },
+  {
+   "name": "Came",
+   "lat": 43.47781,
+   "lon": -1.10272
+  },
+  {
+   "name": "Camou-Cihigue",
+   "lat": 43.12072,
+   "lon": -0.91094
+  },
+  {
+   "name": "Caro",
+   "lat": 43.14911002916775,
+   "lon": -1.218366874954232
+  },
+  {
+   "name": "Charritte-de-Bas",
+   "lat": 43.300782,
+   "lon": -0.88423
+  },
+  {
+   "name": "ChÃ©raute",
+   "lat": 43.22784,
+   "lon": -0.8344
+  },
+  {
+   "name": "Ciboure",
+   "lat": 43.382475,
+   "lon": -1.669596
+  },
+  {
+   "name": "Domezain-Berraute",
+   "lat": 43.32843694216415,
+   "lon": -0.9678421
+  },
+  {
+   "name": "Espelette",
+   "lat": 43.34152,
+   "lon": -1.4483123744252007
+  },
+  {
+   "name": "EspÃ¨s-Undurein",
+   "lat": 43.27944,
+   "lon": -0.87915
+  },
+  {
+   "name": "EstÃ©renÃ§uby",
+   "lat": 43.073817500000004,
+   "lon": -1.19529
+  },
+  {
+   "name": "Etcharry",
+   "lat": 43.32280661060624,
+   "lon": -0.92498
+  },
+  {
+   "name": "Gabat",
+   "lat": 43.3661,
+   "lon": -1.03399
+  },
+  {
+   "name": "Gamarthe",
+   "lat": 43.2007,
+   "lon": -1.14331
+  },
+  {
+   "name": "Garindein",
+   "lat": 43.20654556882671,
+   "lon": -0.9052
+  },
+  {
+   "name": "Garris",
+   "lat": 43.34000399678587,
+   "lon": -1.0573435574769972
+  },
+  {
+   "name": "Gotein-Libarrenx",
+   "lat": 43.18828,
+   "lon": -0.90078
+  },
+  {
+   "name": "Guiche",
+   "lat": 43.51405,
+   "lon": -1.19717
+  },
+  {
+   "name": "GuÃ©thary",
+   "lat": 43.423092,
+   "lon": -1.6073382855304352
+  },
+  {
+   "name": "Halsou",
+   "lat": 43.38389,
+   "lon": -1.41316
+  },
+  {
+   "name": "Hasparren",
+   "lat": 43.382822,
+   "lon": -1.3138999999999998
+  },
+  {
+   "name": "Haux",
+   "lat": 43.07857,
+   "lon": -0.8485
+  },
+  {
+   "name": "Hendaye",
+   "lat": 43.36969,
+   "lon": -1.77043
+  },
+  {
+   "name": "Hosta",
+   "lat": 43.158405366510266,
+   "lon": -1.087946
+  },
+  {
+   "name": "HÃ©lette",
+   "lat": 43.3084,
+   "lon": -1.24567
+  },
+  {
+   "name": "Ibarrolle",
+   "lat": 43.18862757245325,
+   "lon": -1.1057770550771284
+  },
+  {
+   "name": "Idaux-Mendy",
+   "lat": 43.17262,
+   "lon": -0.9168076723235647
+  },
+  {
+   "name": "Iholdy",
+   "lat": 43.281442,
+   "lon": -1.17845
+  },
+  {
+   "name": "Ilharre",
+   "lat": 43.4068183,
+   "lon": -1.03419
+  },
+  {
+   "name": "Irissarry",
+   "lat": 43.25764492024386,
+   "lon": -1.2269944480665291
+  },
+  {
+   "name": "IroulÃ©guy",
+   "lat": 43.1773,
+   "lon": -1.29457
+  },
+  {
+   "name": "Ispoure",
+   "lat": 43.17094,
+   "lon": -1.23569
+  },
+  {
+   "name": "Isturits",
+   "lat": 43.367824999999996,
+   "lon": -1.204375
+  },
+  {
+   "name": "Itxassou",
+   "lat": 43.3300647,
+   "lon": -1.4042
+  },
+  {
+   "name": "Jatxou",
+   "lat": 43.38871,
+   "lon": -1.4305
+  },
+  {
+   "name": "Jaxu",
+   "lat": 43.20061,
+   "lon": -1.20162
+  },
+  {
+   "name": "Juxue",
+   "lat": 43.23521,
+   "lon": -1.05368
+  },
+  {
+   "name": "L'HÃ´pital-Saint-Blaise",
+   "lat": 43.25272,
+   "lon": -0.76692
+  },
+  {
+   "name": "La Bastide-Clairence",
+   "lat": 43.42828,
+   "lon": -1.2550177091360406
+  },
+  {
+   "name": "Labets-Biscay",
+   "lat": 43.38046,
+   "lon": -1.05013
+  },
+  {
+   "name": "Lacarre",
+   "lat": 43.18932,
+   "lon": -1.15531
+  },
+  {
+   "name": "Lacarry-Arhan-Charritte-de-Haut",
+   "lat": 43.0812113,
+   "lon": -0.9297002999999999
+  },
+  {
+   "name": "Laguinge-Restoue",
+   "lat": 43.09967,
+   "lon": -0.85821
+  },
+  {
+   "name": "Lahonce",
+   "lat": 43.48564258842032,
+   "lon": -1.392582660049436
+  },
+  {
+   "name": "Lantabat",
+   "lat": 43.2568,
+   "lon": -1.1251074
+  },
+  {
+   "name": "Larceveau-Arros-Cibits",
+   "lat": 43.22675,
+   "lon": -1.095805
+  },
+  {
+   "name": "Larrau",
+   "lat": 43.01762154647897,
+   "lon": -0.95221
+  },
+  {
+   "name": "Larressore",
+   "lat": 43.37198933410997,
+   "lon": -1.43676
+  },
+  {
+   "name": "Larribar-Sorhapuru",
+   "lat": 43.29377,
+   "lon": -1.0064976932938785
+  },
+  {
+   "name": "Lasse",
+   "lat": 43.15688861403384,
+   "lon": -1.262655
+  },
+  {
+   "name": "Lecumberry",
+   "lat": 43.1404,
+   "lon": -1.14009
+  },
+  {
+   "name": "Lichans-Sunhar",
+   "lat": 43.09575771716718,
+   "lon": -0.8835033134918135
+  },
+  {
+   "name": "Lichos",
+   "lat": 43.30717,
+   "lon": -0.88034
+  },
+  {
+   "name": "Licq-AthÃ©rey",
+   "lat": 43.07226,
+   "lon": -0.87638
+  },
+  {
+   "name": "Lohitzun-Oyhercq",
+   "lat": 43.28144,
+   "lon": -0.9339
+  },
+  {
+   "name": "Louhossoa",
+   "lat": 43.31744,
+   "lon": -1.354631
+  },
+  {
+   "name": "Macaye",
+   "lat": 43.32426,
+   "lon": -1.32343
+  },
+  {
+   "name": "Masparraute",
+   "lat": 43.39019,
+   "lon": -1.09398
+  },
+  {
+   "name": "MaulÃ©on-Licharre",
+   "lat": 43.221701962112206,
+   "lon": -0.8888155
+  },
+  {
+   "name": "Mendionde",
+   "lat": 43.34887087623835,
+   "lon": -1.27905
+  },
+  {
+   "name": "Menditte",
+   "lat": 43.16501845729149,
+   "lon": -0.8819761844623187
+  },
+  {
+   "name": "Mendive",
+   "lat": 43.09552,
+   "lon": -1.1041
+  },
+  {
+   "name": "Moncayolle-Larrory-Mendibieu",
+   "lat": 43.267893217262156,
+   "lon": -0.8433
+  },
+  {
+   "name": "Montory",
+   "lat": 43.09979,
+   "lon": -0.80523
+  },
+  {
+   "name": "Mouguerre",
+   "lat": 43.47362,
+   "lon": -1.41885
+  },
+  {
+   "name": "Musculdy",
+   "lat": 43.19644,
+   "lon": -0.98027
+  },
+  {
+   "name": "MÃ©harin",
+   "lat": 43.33606739912452,
+   "lon": -1.1528
+  },
+  {
+   "name": "Ordiarp",
+   "lat": 43.18658,
+   "lon": -0.97092
+  },
+  {
+   "name": "Orsanco",
+   "lat": 43.29771118859041,
+   "lon": -1.0700450611788035
+  },
+  {
+   "name": "OrÃ¨gue",
+   "lat": 43.39455,
+   "lon": -1.17737
+  },
+  {
+   "name": "Ossas-Suhare",
+   "lat": 43.139215237903876,
+   "lon": -0.8914187460327105
+  },
+  {
+   "name": "Osserain-Rivareyte",
+   "lat": 43.3760829114847,
+   "lon": -0.949989
+  },
+  {
+   "name": "OssÃ¨s",
+   "lat": 43.2418085,
+   "lon": -1.27083
+  },
+  {
+   "name": "Ostabat-Asme",
+   "lat": 43.25678,
+   "lon": -1.070885
+  },
+  {
+   "name": "Pagolle",
+   "lat": 43.2247,
+   "lon": -0.99034
+  },
+  {
+   "name": "Roquiague",
+   "lat": 43.19094,
+   "lon": -0.83851
+  },
+  {
+   "name": "Saint-Esteben",
+   "lat": 43.3384703,
+   "lon": -1.2087717
+  },
+  {
+   "name": "Saint-Jean-Pied-de-Port",
+   "lat": 43.16264,
+   "lon": -1.23719
+  },
+  {
+   "name": "Saint-Jean-de-Luz",
+   "lat": 43.39245,
+   "lon": -1.6553837999999814
+  },
+  {
+   "name": "Saint-Jean-le-Vieux",
+   "lat": 43.16523,
+   "lon": -1.20297
+  },
+  {
+   "name": "Saint-Just-Ibarre",
+   "lat": 43.1923,
+   "lon": -1.05537
+  },
+  {
+   "name": "Saint-Martin-d'Arberoue",
+   "lat": 43.34142,
+   "lon": -1.19168
+  },
+  {
+   "name": "Saint-Martin-d'Arrossa",
+   "lat": 43.23341,
+   "lon": -1.3066751
+  },
+  {
+   "name": "Saint-Michel",
+   "lat": 43.13685,
+   "lon": -1.23018
+  },
+  {
+   "name": "Saint-Palais",
+   "lat": 43.3236279,
+   "lon": -1.03549
+  },
+  {
+   "name": "Saint-Pierre-d'Irube",
+   "lat": 43.46807,
+   "lon": -1.44646
+  },
+  {
+   "name": "Saint-PÃ©e-sur-Nivelle",
+   "lat": 43.35553,
+   "lon": -1.5505
+  },
+  {
+   "name": "Saint-Ãtienne-de-BaÃ¯gorry",
+   "lat": 43.17934,
+   "lon": -1.33915
+  },
+  {
+   "name": "Sainte-EngrÃ¢ce",
+   "lat": 42.99617,
+   "lon": -0.82282
+  },
+  {
+   "name": "Sames",
+   "lat": 43.52698,
+   "lon": -1.16191
+  },
+  {
+   "name": "Sare",
+   "lat": 43.310839027831285,
+   "lon": -1.57995
+  },
+  {
+   "name": "Sauguis-Saint-Ãtienne",
+   "lat": 43.15143,
+   "lon": -0.889304628311165
+  },
+  {
+   "name": "SouraÃ¯de",
+   "lat": 43.34121,
+   "lon": -1.47809
+  },
+  {
+   "name": "Suhescun",
+   "lat": 43.23492,
+   "lon": -1.19615
+  },
+  {
+   "name": "Tardets-Sorholus",
+   "lat": 43.11842,
+   "lon": -0.8647656755012304
+  },
+  {
+   "name": "Trois-Villes",
+   "lat": 43.13582,
+   "lon": -0.87683
+  },
+  {
+   "name": "Uhart-Cize",
+   "lat": 43.1634,
+   "lon": -1.24381
+  },
+  {
+   "name": "Uhart-Mixe",
+   "lat": 43.278055,
+   "lon": -1.02103
+  },
+  {
+   "name": "Urcuit",
+   "lat": 43.4877151,
+   "lon": -1.3487
+  },
+  {
+   "name": "Urepel",
+   "lat": 43.06787,
+   "lon": -1.4159069582819939
+  },
+  {
+   "name": "Urrugne",
+   "lat": 43.36728286743164,
+   "lon": -1.69138
+  },
+  {
+   "name": "Urt",
+   "lat": 43.49019,
+   "lon": -1.29595
+  },
+  {
+   "name": "Ustaritz",
+   "lat": 43.40514,
+   "lon": -1.46792
+  },
+  {
+   "name": "Villefranque",
+   "lat": 43.44135,
+   "lon": -1.45297
+  },
+  {
+   "name": "Viodos-Abense-de-Bas",
+   "lat": 43.24206621836356,
+   "lon": -0.88014
+  }
+ ]
+}

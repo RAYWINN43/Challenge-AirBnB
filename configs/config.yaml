@@ -1,0 +1,41 @@
+# Configuration centrale du pipeline (données -> features -> modèle -> serving)
+
+data:
+  base_url: "https://data.insideairbnb.com/france"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  # Snapshots >= cette date : jamais vus à l'entraînement. Ils servent de test
+  # temporel ("le futur") et alimentent le flux streaming.
+  holdout_from: "2026-12-01"
+  # Années explorées pour découvrir tous les snapshots publiés
+  discover_years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+  cities:
+    bordeaux: "nouvelle-aquitaine/bordeaux"
+    lyon: "auvergne-rhone-alpes/lyon"
+    paris: "ile-de-france/paris"
+    pays-basque: "pyrénées-atlantiques/pays-basque"
+
+cleaning:
+  min_price: 10        # € / nuit : en dessous = erreur de saisie
+  max_price: 2000      # € / nuit : au dessus = annonces aberrantes / luxe extrême
+  max_accommodates: 16
+  min_nights_max: 365  # annonces avec min_nights > 365 = pas de la location courte durée
+
+features:
+  top_amenities: 40    # nombre d'équipements encodés en binaire
+  knn_neighbors: 25    # voisins pour le prix de quartier (feature géographique)
+
+split:
+  test_size: 0.2
+  random_state: 42
+
+mlflow:
+  tracking_uri: "sqlite:///mlflow.db"
+  experiment: "airbnb-price"
+  registered_model: "airbnb-price-model"
+
+serving:
+  model_path: "models/model.joblib"
+  kafka_bootstrap: "localhost:9092"
+  topic_in: "listings"
+  topic_out: "price-predictions"

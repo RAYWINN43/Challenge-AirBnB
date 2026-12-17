@@ -1,0 +1,43 @@
+# Réentraînement planifié (MLOps) : chaque mois, Inside Airbnb publie de nouveaux
+# snapshots -> téléchargement, entraînement, rapport de dérive, modèle en artefact.
+name: Retrain
+
+on:
+  schedule:
+    - cron: "0 3 25 * *"   # le 25 de chaque mois
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: "Essais Optuna"
+        default: "10"
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Données
+        run: |
+          python -m airbnb.data.download --incremental
+          python -m airbnb.data.build_dataset
+        env: {PYTHONPATH: src}
+      - name: Entraînement
+        run: |
+          python -m airbnb.models.train --trials ${{ github.event.inputs.trials || 10 }}
+          python -m airbnb.models.schema
+          python -m airbnb.monitoring.drift
+        env: {PYTHONPATH: src, MLFLOW_DISABLE_AGENT_HINT: "1"}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-${{ github.run_number }}
+          path: |
+            models/
+            reports/metrics.json
+            reports/drift_report.json
+            reports/feature_importance.csv

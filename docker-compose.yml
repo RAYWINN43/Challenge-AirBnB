@@ -1,0 +1,84 @@
+# Stack complète : docker compose up -d --build
+#   API        http://localhost:8000/docs
+#   Web App    http://localhost:8501
+#   MLflow     http://localhost:5001
+#   Prometheus http://localhost:9090
+#   Grafana    http://localhost:3000 (admin / admin)
+# Flux streaming : docker compose --profile stream run --rm producer
+x-app: &app
+  build: .
+  image: airbnb-price-ai
+  volumes:
+    - ./models:/app/models:ro
+    - ./reports:/app/reports:ro
+    - ./data/processed:/app/data/processed:ro
+    - ./data/raw/manifest.csv:/app/data/raw/manifest.csv:ro
+    - stream-data:/app/data/stream
+  environment:
+    KAFKA_BOOTSTRAP: redpanda:29092
+
+services:
+  redpanda:  # broker compatible Kafka, plus léger qu'un cluster Kafka + Zookeeper
+    image: redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda start --smp 1 --memory 1G --overprovisioned --node-id 0
+      - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
+      - --advertise-kafka-addr internal://redpanda:29092,external://localhost:9092
+    ports: ["9092:9092"]
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *app
+    ports: ["8000:8000"]
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+  webapp:
+    <<: *app
+    ports: ["8501:8501"]
+    environment:
+      API_URL: http://api:8000
+    command: streamlit run app/Accueil.py --server.port 8501 --server.address 0.0.0.0
+    depends_on: [api]
+
+  consumer:
+    <<: *app
+    command: python -m airbnb.streaming.consumer --metrics-port 8001
+    depends_on:
+      redpanda: {condition: service_healthy}
+
+  producer:
+    <<: *app
+    profiles: ["stream"]
+    command: python -m airbnb.streaming.producer --all --rate 100 --limit 20000
+    depends_on:
+      redpanda: {condition: service_healthy}
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.14.3
+    command: mlflow ui --backend-store-uri sqlite:////mlflow/mlflow.db --host 0.0.0.0 --port 5000
+    volumes:
+      - ./mlflow.db:/mlflow/mlflow.db
+      - ./mlruns:/mlruns
+    ports: ["5001:5000"]
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  stream-data:

@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# données volumineuses (re-téléchargeables via `make data build`)
+data/raw/*/
+data/processed/
+data/stream/
+data/serving/
+# artefacts MLflow
+mlruns/
+mlflow.db
+mlartifacts/
+# modèle (~ plusieurs centaines de Mo) : versionné dans MLflow / release GitHub
+models/*.joblib
+reports/*.parquet
+reports/train_full.log
+catboost_info/
+docs/*.tmp
+data/raw/*.log

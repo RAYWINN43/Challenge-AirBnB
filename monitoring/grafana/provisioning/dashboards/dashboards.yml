@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: airbnb
+    folder: Airbnb Price AI
+    type: file
+    options: {path: /etc/grafana/provisioning/dashboards}
