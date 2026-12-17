@@ -11,7 +11,8 @@ data:
   gold_dir: "data/gold"
   # Snapshots >= cette date : jamais vus à l'entraînement. Ils servent de test
   # temporel ("le futur") et alimentent le flux streaming.
-  holdout_from: "2026-12-01"
+  holdout_from: "2026-09-01"
+  dataset_dir: "dataset"
   # Années explorées pour découvrir tous les snapshots publiés
   discover_years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
   cities:
@@ -36,7 +37,7 @@ split:
 
 mlflow:
   tracking_uri: "sqlite:///mlflow.db"
-  experiment: "airbnb-price"
+  experiment: "airbnb-saisons"
   registered_model: "airbnb-price-model"
 
 serving:

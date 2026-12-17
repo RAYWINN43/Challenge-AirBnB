@@ -7,6 +7,7 @@ from common import (
     CITY_LABELS,
     DOWN,
     ROOM_LABELS,
+    ROOT,
     UP,
     chart,
     eur,
@@ -16,8 +17,12 @@ from common import (
     page_header,
     predict,
 )
+from seasons import choose_stay, price_gap, same_home, snapshots
 
+from airbnb.config import load_config
 from airbnb.data.build_dataset import AMENITIES
+from airbnb.data.local import stay_months
+from airbnb.features.comparables import neighbours
 
 PROPERTY_TYPES = {
     "Entire rental unit": "Appartement entier", "Entire condo": "Appartement en copropriété",
@@ -29,9 +34,9 @@ PROPERTY_TYPES = {
     "Room in boutique hotel": "Chambre d'hôtel boutique", "Shared room in hostel": "Dortoir",
 }
 
-page_header("Quel est le bon prix pour mon logement ?",
-            "Décrivez votre logement dans le panneau de gauche : l'IA, entraînée sur "
-            "≈ 1 million d'annonces Inside Airbnb (2020 → 2026), estime le prix d'une nuitée.")
+page_header("À quel prix louer mon appartement sur Airbnb ?",
+            "Renseignez les caractéristiques de votre logement et la période du séjour "
+            "pour obtenir un prix conseillé par nuit.")
 
 # ----------------------------------------------------------------------------- formulaire
 neigh = neighbourhoods()
@@ -52,12 +57,19 @@ with st.sidebar:
     min_nights = st.slider("Nuits minimum", 1, 30, 2)
     amenities = st.multiselect("Équipements", list(AMENITIES), format_func=AMENITY_LABELS.get,
                                default=["wifi", "kitchen", "washer", "tv", "heating", "hair_dryer"])
+    try:
+        with st.spinner("Lecture des dates de séjour…"):
+            months = stay_months(ROOT / load_config()["data"]["dataset_dir"], city)
+    except (OSError, ValueError):
+        st.warning("Lecture des CSV impossible. Vérifiez que la copie des fichiers est terminée.")
+        st.stop()
+    stay = choose_stay(months)
+    radius = st.select_slider("Rayon de comparaison (km)", options=[1, 2, 3, 5, 10, 20], value=3)
     with st.expander("Options avancées"):
         superhost = st.checkbox("Superhost")
         instant = st.checkbox("Réservation instantanée", value=True)
         n_reviews = st.number_input("Nombre d'avis", 0, 2000, 0)
         rating = st.slider("Note moyenne", 0.0, 5.0, 4.8, 0.05) if n_reviews else None
-        stay = st.date_input("Période visée (saisonnalité)", format="DD/MM/YYYY")
         lat = st.number_input("Latitude", value=float(base["lat"]) if base else 48.8566,
                               format="%.5f")
         lon = st.number_input("Longitude", value=float(base["lon"]) if base else 2.3522,
@@ -82,16 +94,13 @@ if go_btn or "last" not in st.session_state:
         st.stop()
 res = st.session_state["last"]
 inp = st.session_state.get("last_input", payload)
+if inp != payload:
+    st.info("Le formulaire a changé. Cliquez sur « Estimer le prix » pour actualiser les résultats.")
+    st.stop()
 
 # ----------------------------------------------------------------------------- résultat
 comp = load_comparables()
-near = None
-if len(comp):
-    d = comp[(comp.city == inp["city"]) & (comp.room_type == inp["room_type"])].copy()
-    d["dist"] = np.hypot(d.latitude - inp["latitude"],
-                         (d.longitude - inp["longitude"]) * np.cos(np.radians(inp["latitude"])))
-    near = d.nsmallest(60, "dist")
-    near = near[near.price < near.price.quantile(0.98)]
+near = neighbours(comp, inp, radius) if len(comp) else comp
 
 lo, p, hi = res["price_low"], res["price"], res["price_high"]
 pos = (p - lo) / (hi - lo) * 100 if hi > lo else 50
@@ -109,25 +118,35 @@ with hero:
     <span class="chip">{inp.get('neighbourhood_cleansed') or '—'}</span>
     <span class="chip">{ROOM_LABELS[inp['room_type']]}</span>
     <span class="chip">{inp['accommodates']} voyageurs</span>
+    <span class="chip">{stay:%d/%m/%Y}</span>
   </div>
 </div>""", unsafe_allow_html=True)
 with side:
     a, b = st.columns(2)
     a.metric("Revenu pour 7 nuits", eur(p * 7), border=True)
-    if near is not None and len(near):
+    if len(near):
         med = near.price.median()
         b.metric("Médiane des voisins", eur(med), border=True,
-                 delta=f"votre prix : {(p / med - 1) * 100:+.0f} %",
+                 delta=f"estimation : {(p / med - 1) * 100:+.0f} %",
                  delta_color="off")
-    st.caption("8 annonces réelles sur 10 se situent dans la fourchette affichée · "
-               f"modèle {res['model_version']}")
+    else:
+        b.metric("Médiane des voisins", "—", border=True)
+    st.caption("Fourchette calibrée sur 80 % des erreurs de test. "
+               "La projection sur 7 nuits suppose qu’elles sont toutes louées.")
+    if len(near) < 5:
+        st.info(f"{len(near)} logement(s) comparable(s). Vous pouvez élargir le rayon.")
+    chosen = st.number_input("Mon tarif par nuit (€)", min_value=1, value=max(1, round(p)),
+                             key=f"tarif-{p}-{stay}-{hood}")
+    text = f"Écart avec l’estimation de l’IA : {price_gap(chosen, p)}."
+    if len(near):
+        text += f" Écart avec la médiane des {len(near)} voisins : {price_gap(chosen, med)}."
+    st.caption(text)
 
-st.write("")
 left, right = st.columns(2, gap="large")
 with left:
     with st.container(border=True):
         st.subheader("Pourquoi ce prix ?")
-        st.caption("Effet de chaque caractéristique par rapport à une annonce moyenne de la ville")
+        st.caption("Contribution des caractéristiques selon la composante LightGBM du modèle")
         ex = res.get("explanation") or []
         if ex:
             ex = sorted(ex, key=lambda e: abs(e["effect_pct"]))
@@ -150,9 +169,12 @@ with left:
 with right:
     with st.container(border=True):
         st.subheader("Annonces comparables à proximité")
-        if near is not None and len(near):
-            st.caption(f"Les {len(near)} annonces du même type les plus proches "
-                       "(décembre 2026), colorées par prix · point rouge = votre logement")
+        if len(near):
+            st.caption(f"{len(near)} logements à moins de {radius} km · même mois de séjour, "
+                       "toutes années confondues · point rouge = position renseignée")
+            st.caption("Même ville, même type de location et de bien, mêmes capacité, chambres, "
+                       "lits, salles de bain et minimum de nuits. Tous les équipements cochés "
+                       "sont présents. Jusqu’à 60 annonces distinctes, par distance.")
             fig = go.Figure()
             fig.add_trace(go.Scattermap(
                 lat=near.latitude, lon=near.longitude, mode="markers",
@@ -168,11 +190,28 @@ with right:
                                         mode="markers", marker=dict(size=15, color="#d9485f"),
                                         name="Votre logement",
                                         hovertemplate="Votre logement<extra></extra>"))
-            fig.update_layout(map=dict(style="carto-positron", zoom=14.6,
+            # Cadrer les voisins autour du logement, y compris si le rayon est élargi.
+            span_km = max(0.5, 2 * near.dist.max())
+            world_km = 40075 * np.cos(np.radians(inp["latitude"]))
+            zoom = float(np.clip(np.log2(250 * world_km / (512 * span_km)), 1, 16))
+            fig.update_layout(map=dict(style="carto-positron", zoom=zoom,
                                        center=dict(lat=inp["latitude"], lon=inp["longitude"])),
                               margin=dict(l=0, r=0, t=0, b=0),
                               legend=dict(y=0.98, yanchor="top", x=0.01,
                                           bgcolor="rgba(255,255,255,.85)"))
             chart(fig, 390)
+            with st.expander("Détail des prix autour de moi"):
+                st.dataframe({
+                    "Quartier": near.neighbourhood_cleansed.tolist(),
+                    "Distance (km)": near.dist.round(2).tolist(),
+                    "Relevé": near.snapshot_date.dt.strftime("%d/%m/%Y").tolist(),
+                    "Séjour": near.stay_date.dt.strftime("%d/%m/%Y").tolist(),
+                    "Nuit (€)": near.price.round(2).tolist(),
+                }, hide_index=True, width="stretch")
         else:
-            st.info("Données de comparaison indisponibles (lancer `make build`).")
+            st.info("Aucune offre ne correspond à tous les critères dans ce rayon pour ce mois. "
+                    "Le prix du modèle reste disponible.")
+
+same_home(inp, res, comp, radius, months)
+with st.expander("Comparer deux relevés de la ville"):
+    snapshots(inp["city"], "estimate")

@@ -42,6 +42,8 @@ def load_events(cities: list[str] | None, limit: int, seed: int = 0,
 def to_records(df: pd.DataFrame) -> list[dict]:
     df = df.replace({np.nan: None})
     df["snapshot_date"] = df["snapshot_date"].astype(str)
+    if "stay_date" in df:
+        df["stay_date"] = df["stay_date"].fillna(df["snapshot_date"]).astype(str)
     return df.to_dict(orient="records")
 
 

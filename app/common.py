@@ -60,6 +60,7 @@ FEATURE_LABELS = {
     "last_review_days": "Dernier avis", "has_license": "Numéro d'enregistrement",
     "n_amenities": "Nombre d'équipements", "desc_len": "Longueur de la description",
     "luxury_words": "Vocabulaire « luxe »", "snap_month": "Mois", "snap_year": "Année",
+    "season_priority": "Saison", "summer": "Été", "winter_holidays": "Fêtes de fin d’année",
     "month_sin": "Saison", "month_cos": "Saison", "beds_per_guest": "Lits par voyageur",
     "bedrooms_per_guest": "Chambres par voyageur", "baths_per_guest": "Salles de bain par voyageur",
     "is_entire": "Logement entier", "occupancy_proxy": "Taux d'occupation estimé",
@@ -194,9 +195,11 @@ def load_test_predictions() -> pd.DataFrame:
 
 @st.cache_data
 def load_comparables() -> pd.DataFrame:
-    p = ROOT / "data" / "gold" / "stream_events.parquet"
-    cols = ["city", "latitude", "longitude", "price", "room_type", "accommodates",
-            "bedrooms", "neighbourhood_cleansed"]
+    from airbnb.data.build_dataset import AMENITIES
+    from airbnb.features.comparables import MATCH_FIELDS
+    p = ROOT / "data" / "gold" / "listings_model.parquet"
+    cols = [*MATCH_FIELDS, "latitude", "longitude", "id", "price", "neighbourhood_cleansed",
+            "snapshot_date", "stay_date", *[f"am_{k}" for k in AMENITIES]]
     return pd.read_parquet(p, columns=cols) if p.exists() else pd.DataFrame(columns=cols)
 
 

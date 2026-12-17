@@ -22,8 +22,8 @@ from common import (
 )
 
 page_header("Performance du modèle",
-            "Toutes les mesures portent sur des annonces que le modèle n'a jamais vues : "
-            "la séparation entraînement / test se fait par identifiant d'annonce.")
+            "Test par identifiant de logement sur les relevés de mars et juin. "
+            "Un second test vérifie les estimations sur les relevés de septembre 2026.")
 
 metrics = load_metrics()
 if not metrics:
@@ -79,7 +79,7 @@ left, right = st.columns(2, gap="large")
 with left:
     with st.container(border=True, height="stretch"):
         st.subheader("Test du futur")
-        st.caption("Snapshots de décembre 2026, jamais utilisés pour l'entraînement")
+        st.caption("Relevés de septembre 2026, gardés à part pendant l’entraînement")
         tm = metrics.get("temporal", {})
         for key, label, n in [("future_all", "Toutes les annonces", tm.get("n_future")),
                               ("future_new_listings", "Annonces nouvelles",
@@ -143,7 +143,7 @@ with left:
     with st.container(border=True, height="stretch"):
         st.subheader("Quel modèle choisir ?")
         st.caption("Couleur = rang du modèle sur chaque critère (foncé = meilleur) · "
-                   "l'ensemble est premier partout")
+                   "le rang moyen résume les cinq critères")
         vals = tab.set_index("modèle")[[k for k, *_ in CRIT]]
         score = vals.copy()
         for k, _, _, higher in CRIT:
@@ -192,7 +192,7 @@ if len(pred):
     with left:
         with st.container(border=True, height="stretch"):
             st.subheader("Erreur selon le niveau de prix")
-            st.caption("Erreur médiane en % · le modèle est le plus précis entre 50 et 120 €")
+            st.caption("Erreur médiane en % dans chaque tranche de prix")
             pred["ape"] = (pred.pred - pred.price).abs() / pred.price * 100
             pred["tranche"] = pd.cut(pred.price, [0, 50, 80, 120, 200, 400, np.inf],
                                      labels=["< 50 €", "50–80 €", "80–120 €", "120–200 €",

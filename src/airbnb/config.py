@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 @lru_cache
 def load_config(path: str | Path | None = None) -> dict:
     path = Path(path) if path else ROOT / "configs" / "config.yaml"
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     # Surcharges par variables d'environnement (Docker / CI)
     if os.getenv("KAFKA_BOOTSTRAP"):

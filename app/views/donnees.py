@@ -16,13 +16,12 @@ from common import (
     num,
     page_header,
 )
+from seasons import snapshots
 
-page_header("Les données",
-            "Toutes les archives <code>listings.csv.gz</code> publiées par Inside Airbnb pour "
-            "Paris, Lyon, Bordeaux et le Pays Basque, organisées en architecture médaillon")
+page_header("Les données", "Les campagnes Inside Airbnb de Paris, Lyon, Bordeaux et du Pays Basque")
 
 BRONZE, SILVER, GOLD = (ROOT / "data" / x for x in ("bronze", "silver", "gold"))
-manifest = BRONZE / "manifest.csv"
+manifest = ROOT / "reports" / "dataset_manifest.csv"
 CITY_ORDER = list(CITY_LABELS.values())
 
 
@@ -46,7 +45,7 @@ def load_gold(name: str) -> pd.DataFrame:
 def load_layers() -> dict:
     lin = json.loads((GOLD / "_lineage.json").read_text()) if (GOLD / "_lineage.json").exists() \
         else {}
-    cat = BRONZE / "_catalog.csv"
+    cat = manifest
     bronze_gb = pd.read_csv(cat)["bytes"].sum() / 1e9 if cat.exists() else None
     q = ROOT / "reports" / "data_quality.csv"
     quality = pd.read_csv(q, dtype={"date": str}) if q.exists() else pd.DataFrame()
@@ -58,20 +57,24 @@ df = df[df.price.between(10, 1000)].copy()
 df["ville"] = df.city.map(CITY_LABELS)
 
 # --------------------------------------------------------------------------- médaillon
+with st.container(border=True):
+    chosen = st.selectbox("Zone à comparer", list(CITY_LABELS), format_func=CITY_LABELS.get)
+    snapshots(chosen, "data")
+
 layers = load_layers()
 lin = layers["lineage"]
 if lin:
     with st.container(border=True):
         st.subheader("Architecture médaillon")
         st.caption("Chaque couche est reconstruite à partir de la précédente "
-                   "(`make data` puis `make build`) · le modèle, le flux et ce dashboard ne "
-                   "lisent que la couche Gold")
+                   "avec les CSV du dossier dataset. Les relevés sans prix restent disponibles "
+                   "pour les comparaisons de volume et de disponibilité.")
         b, a1, s_, a2, g = st.columns([1, 0.12, 1, 0.12, 1.25], vertical_alignment="center")
         quality = layers["quality"]
         n_ok = int((quality.get("status") == "ok").sum()) if len(quality) else 0
         b.markdown(f"""<div class="layer bronze"><div class="name">Bronze · brut</div>
 <div class="big">{lin['bronze']['archives']} archives</div>
-<div class="detail">{num(layers['bronze_gb'] or 0, 1)} Go de <code>listings.csv.gz</code>,
+<div class="detail">{num(layers['bronze_gb'] or 0, 1)} Go de fichiers CSV,
 jamais modifiées · empreinte SHA-256 de chaque fichier</div></div>""", unsafe_allow_html=True)
         a1.markdown('<div class="arrow">→</div>', unsafe_allow_html=True)
         s_.markdown(f"""<div class="layer silver"><div class="name">Silver · nettoyé</div>
@@ -90,8 +93,8 @@ flux · indicateurs par ville ({gd['kpi_city_snapshot']}) et par quartier
             with st.expander("Contrôles qualité de la couche Silver (un snapshot par ligne)"):
                 st.caption("Attentes vérifiées : archive lisible, identifiants uniques et non "
                            "nuls, coordonnées dans la zone de la ville, prix médian plausible. "
-                           "Les 12 snapshots « sans prix » (déc. 2025 → fév. 2026) ne "
-                           "contiennent aucun prix publié : ils sont écartés.")
+                           "Les quatre relevés de décembre 2025 sans prix sont exclus "
+                           "de l'entraînement.")
                 qv = quality.copy()
                 qv["city"] = qv.city.map(CITY_LABELS)
                 qv["status"] = qv.status.map({"ok": "✅ conforme", "sans_prix": "⚪ sans prix",
@@ -123,7 +126,7 @@ if manifest.exists():
     with st.container(border=True):
         st.subheader("Chronologie des snapshots")
         st.caption(f"{len(m)} archives de {m.date.min():%Y} à {m.date.max():%Y} · chaque trait "
-                   "= une archive · Paris n'est publié que depuis novembre 2025")
+                   "= une campagne de collecte")
         fig = go.Figure()
         for city in CITY_LABELS:
             sub = m[m.city == city]
@@ -186,18 +189,12 @@ with right:
 
 with st.container(border=True):
     st.subheader("Saisonnalité et tendance")
-    st.caption("Prix médian par snapshot (table Gold kpi_city_snapshot, toutes les annonces) · "
-               "les archives de décembre 2025 à février 2026 ne contiennent aucun prix")
+    st.caption("Prix médian des devis publiés par campagne. Décembre 2025 est sans prix.")
     kpi = load_gold("kpi_city_snapshot")
     if len(kpi):
         kpi["ville"] = kpi.city.map(CITY_LABELS)
         kpi["mois"] = kpi.snapshot_date.dt.to_period("M").dt.to_timestamp()
         g = kpi.groupby(["ville", "mois"]).price_median.median().reset_index()
-        # grille mensuelle complète : les mois sans prix créent un trou au lieu d'un segment
-        g = pd.concat([
-            s.set_index("mois").reindex(pd.date_range(s.mois.min(), s.mois.max(), freq="MS"))
-             .rename_axis("mois").reset_index().assign(ville=v)
-            for v, s in g.groupby("ville")])
         fig = px.line(g, x="mois", y="price_median", color="ville", markers=True,
                       category_orders={"ville": CITY_ORDER},
                       color_discrete_map=CITY_COLORS_LABEL,

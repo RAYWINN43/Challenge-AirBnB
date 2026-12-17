@@ -18,13 +18,37 @@ x-app: &app
     KAFKA_BOOTSTRAP: redpanda:29092
 
 services:
+  # Préparation volontaire, indépendante du démarrage normal des sites.
+  prepare:
+    profiles: ["training"]
+    build: .
+    image: airbnb-price-ai
+    working_dir: /project
+    volumes:
+      - .:/project
+    environment:
+      PYTHONPATH: /project/src
+      GIT_PYTHON_REFRESH: quiet
+      OPENBLAS_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "6"
+      TRIALS: "${TRIALS:-3}"
+    command:
+      - sh
+      - -ec
+      - |
+        python -m airbnb.data.local
+        python -m airbnb.models.schema
+        python -m airbnb.models.train --trials "$${TRIALS}"
+        python -m airbnb.monitoring.drift
+        python -m airbnb.reporting.figures
+
   redpanda:  # broker compatible Kafka, plus léger qu'un cluster Kafka + Zookeeper
     image: redpandadata/redpanda:v24.2.7
     command:
       - redpanda start --smp 1 --memory 1G --overprovisioned --node-id 0
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr internal://redpanda:29092,external://localhost:9092
-    ports: ["9092:9092"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:9092:9092"]
     healthcheck:
       test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
       interval: 5s
@@ -32,12 +56,19 @@ services:
 
   api:
     <<: *app
-    ports: ["8000:8000"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:8000:8000"]
     command: uvicorn api.main:app --host 0.0.0.0 --port 8000
 
   webapp:
     <<: *app
-    ports: ["8501:8501"]
+    volumes:
+      - ./dataset:/app/dataset:ro
+      - ./models:/app/models:ro
+      - ./reports:/app/reports:ro
+      - ./data/gold:/app/data/gold:ro
+      - ./data/bronze/manifest.csv:/app/data/bronze/manifest.csv:ro
+      - stream-data:/app/data/stream
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:8501:8501"]
     environment:
       API_URL: http://api:8000
     command: streamlit run app/Accueil.py --server.port 8501 --server.address 0.0.0.0
@@ -73,14 +104,14 @@ services:
       --cors-allowed-origins "${MLFLOW_CORS_ORIGINS:-http://localhost:5001,http://127.0.0.1:5001,http://167.172.165.129:5001}"
     volumes:
       - .:/project
-    ports: ["5001:5000"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:5001:5000"]
     restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:v2.53.0
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    ports: ["9090:9090"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:9090:9090"]
 
   grafana:
     image: grafana/grafana:11.1.0
@@ -89,7 +120,7 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-    ports: ["3000:3000"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3000:3000"]
     depends_on: [prometheus]
 
 volumes:

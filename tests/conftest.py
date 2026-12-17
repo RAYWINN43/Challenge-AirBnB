@@ -91,7 +91,8 @@ def predictor(clean_df, tmp_path_factory):
     knn, host = GeoKNNPrice(10).fit(df, y), HostPrice().fit(df, y)
     df = pd.concat([df, GeoKNNPrice(10).oof_transform(df, y), HostPrice().oof_transform(df, y)],
                    axis=1)
-    feats = [c for c in df.columns if c not in {"id", "host_id", "price", "snapshot_date"}]
+    feats = [c for c in df.columns
+             if c not in {"id", "host_id", "price", "snapshot_date", "stay_date"}]
     cats = {c: sorted(df[c].dropna().astype(str).unique().tolist()) for c in CATEGORICAL}
     X = to_model_matrix(df, feats, cats)
     model = lgb.LGBMRegressor(n_estimators=80, num_leaves=15, verbose=-1).fit(X, y)

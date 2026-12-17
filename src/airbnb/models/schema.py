@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from functools import lru_cache
 from typing import Literal
 
@@ -39,14 +40,16 @@ class ListingInput(BaseModel):
     review_scores_rating: float | None = Field(None, ge=0, le=5)
     neighbourhood_cleansed: str | None = None
     host_id: int | None = None
-    snapshot_date: str | None = None  # date de séjour visée (saisonnalité)
+    snapshot_date: date | None = Field(
+        None, description="Date visée pour la nuitée (AAAA-MM-JJ). La saison en est déduite."
+    )
 
     model_config = {"json_schema_extra": {"example": {
         "city": "paris", "latitude": 48.8606, "longitude": 2.3376,
         "room_type": "Entire home/apt", "property_type": "Entire rental unit",
         "accommodates": 4, "bedrooms": 2, "beds": 2, "bathrooms": 1,
         "amenities": ["wifi", "kitchen", "washer", "elevator", "tv"],
-        "minimum_nights": 2, "number_of_reviews": 0}}}
+        "minimum_nights": 2, "number_of_reviews": 0, "snapshot_date": "2026-06-21"}}}
 
 
 @lru_cache
@@ -84,7 +87,7 @@ def to_frame(listings: list[ListingInput | dict]) -> pd.DataFrame:
         if d.get("snapshot_date"):
             d["snapshot_date"] = pd.Timestamp(d["snapshot_date"])
         else:
-            d.pop("snapshot_date", None)
+            d["snapshot_date"] = pd.Timestamp.today().normalize()
         rows.append({k: v for k, v in d.items() if v is not None})
     return pd.DataFrame(rows)
 

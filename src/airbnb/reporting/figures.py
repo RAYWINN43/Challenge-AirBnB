@@ -33,12 +33,17 @@ def _save(fig, name):
 
 
 def fig_snapshots():
-    m = pd.read_csv(ROOT / "data" / "bronze" / "manifest.csv", parse_dates=["date"])
+    m = pd.read_csv(ROOT / "reports" / "dataset_manifest.csv", parse_dates=["date"])
     fig, ax = plt.subplots(figsize=(11, 3.2))
     for i, (k, (_lab, col)) in enumerate(CITY.items()):
         d = m[m.city == k]
         ax.scatter(d.date, [i] * len(d), marker="|", s=260, color=col, linewidths=2.5)
-        ax.text(d.date.max() + pd.Timedelta(days=25), i, f"{len(d)}", va="center", color=INK)
+        for day in d.date:
+            ax.annotate(day.strftime("%d/%m"), (day, i), xytext=(0, 7),
+                        textcoords="offset points", ha="center", fontsize=9, color=INK)
+    ax.set_ylim(-0.45, 3.55)
+    ax.set_xticks(pd.to_datetime(["2025-12-20", "2026-03-24", "2026-06-20", "2026-09-17"]),
+                  ["Déc. 2025", "Mars 2026", "Juin 2026", "Sept. 2026"])
     ax.set_yticks(range(4), [v[0] for v in CITY.values()])
     ax.grid(axis="y", visible=False)
     ax.set_title(f"{len(m)} snapshots Inside Airbnb collectés")
@@ -84,15 +89,13 @@ def fig_eda():
     for k, (lab, col) in CITY.items():
         if k in t.index.get_level_values(0):
             s = t.loc[k]
-            s = s.reindex(pd.date_range(s.index.min(), s.index.max(), freq="MS"))  # trous visibles
-            ax.plot(s.index, s.values, color=col, lw=2)
-            ax.text(s.index[-1] + pd.Timedelta(days=12), s.dropna().values[-1], lab, color=INK,
-                    va="center")
+            ax.plot(s.index, s.values, color=col, lw=2, marker="o", label=lab)
+    ax.legend(ncol=2)
     ax.set_ylabel("prix médian (€)")
     ax.axvspan(pd.Timestamp("2025-12-01"), pd.Timestamp("2026-03-01"), color=GRID, alpha=0.6, lw=0)
     ax.text(pd.Timestamp("2026-01-15"), ax.get_ylim()[1] * 0.97, "snapshots\nsans prix",
             ha="center", va="top", color=INK2, fontsize=9)
-    ax.set_title("Prix médian par snapshot : pic estival marqué au Pays Basque")
+    ax.set_title("Devis médians par campagne de collecte")
     _save(fig, "04_seasonality.png")
 
 
@@ -253,7 +256,7 @@ def fig_confusion():
                         color="white" if v > 45 else INK, fontweight="bold" if i == j else None)
     ax.set_xticks(range(len(BAND_LABELS)), BAND_LABELS, rotation=30, ha="right")
     ax.set_yticks(range(len(BAND_LABELS)),
-                  [f"{b}  ({n // 1000} k)" for b, n in zip(BAND_LABELS, c["counts"])])
+                  [f"{b}  ({n})" for b, n in zip(BAND_LABELS, c["counts"])])
     ax.set_xlabel("tranche de prix prédite")
     ax.set_ylabel("tranche de prix réelle (nombre d'annonces)")
     ax.tick_params(length=0)

@@ -1,5 +1,4 @@
-# Réentraînement planifié (MLOps) : chaque mois, Inside Airbnb publie de nouveaux
-# snapshots -> téléchargement, entraînement, rapport de dérive, modèle en artefact.
+# Réentraînement planifié sur les relevés versionnés dans dataset via Git LFS.
 name: Retrain
 
 on:
@@ -17,6 +16,8 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -24,8 +25,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Données
         run: |
-          python -m airbnb.data.download --incremental
-          python -m airbnb.data.build_dataset
+          python -m airbnb.data.local
         env: {PYTHONPATH: src}
       - name: Entraînement
         run: |

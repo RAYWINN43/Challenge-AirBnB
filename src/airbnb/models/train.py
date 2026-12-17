@@ -51,7 +51,7 @@ from airbnb.models.metrics import regression_report
 from airbnb.models.predictor import PricePredictor, _predict
 
 TARGET = "price"
-DROP = {"id", "host_id", "price", "snapshot_date", "is_holdout"}
+DROP = {"id", "host_id", "price", "snapshot_date", "stay_date", "is_holdout"}
 DEFAULT_FIELDS = [  # champs remplis par la médiane de la ville s'ils manquent à l'inférence
     "bedrooms", "beds", "bathrooms", "minimum_nights", "maximum_nights", "availability_30",
     "availability_60", "availability_90", "availability_365", "host_listings_count",
@@ -231,7 +231,10 @@ def main():
 
     cfg = load_config()
     mlflow.set_tracking_uri(cfg["mlflow"]["tracking_uri"])
-    mlflow.set_experiment(cfg["mlflow"]["experiment"])
+    name = cfg["mlflow"]["experiment"]
+    if mlflow.get_experiment_by_name(name) is None:
+        mlflow.create_experiment(name, artifact_location=(ROOT / "mlruns" / name).as_uri())
+    mlflow.set_experiment(name)
     optuna.logging.set_verbosity(optuna.logging.WARNING)
 
     t0 = time.time()
@@ -242,6 +245,7 @@ def main():
           f"features={len(meta['feature_cols'])} ({time.time()-t0:.0f}s)")
 
     results, models, valid_preds = {}, {}, {}
+    results["split"] = {name: len(frame) for name, frame in X.items()}
     test_frame = meta["frames"][2]
 
     def log_run(name, model, pred_te, pred_va=None, params=None):
@@ -301,6 +305,7 @@ def main():
 
     # Ensemble
     weights = ensemble_weights(valid_preds, yva)
+    results["weights"] = weights
     print("poids de l'ensemble :", weights)
     predictor = PricePredictor(models={n: models[n] for n in weights}, weights=weights,
                                feature_cols=meta["feature_cols"],

@@ -75,7 +75,14 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df["dist_coast_km"] = haversine_km(lat, lon, COAST_POINTS[:, 0], COAST_POINTS[:, 1]).min(1)
     df.loc[df["city"] != "pays-basque", "dist_coast_km"] = np.nan
 
+    # Pour les devis, la date de séjour peut être très différente du relevé.
+    # L'API transmet la date visée dans snapshot_date pour rétrocompatibilité.
     snap = pd.to_datetime(df["snapshot_date"])
+    if "stay_date" in df:
+        snap = pd.to_datetime(df["stay_date"], errors="coerce").fillna(snap)
+    df["season_priority"] = season_priority(snap.dt.month)
+    df["winter_holidays"] = ((snap.dt.month == 12) & (snap.dt.day >= 20)).astype(int)
+    df["summer"] = snap.dt.month.isin([6, 7, 8]).astype(int)
     df["snap_month"] = snap.dt.month
     df["snap_year"] = snap.dt.year + (snap.dt.month - 1) / 12
     df["month_sin"] = np.sin(2 * np.pi * df["snap_month"] / 12)
@@ -90,6 +97,14 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df["host_is_pro"] = (df["calculated_host_listings_count"].fillna(1) >= 5).astype(int)
     df["occupancy_proxy"] = 1 - df["availability_365"] / 365
     return df
+
+
+SEASON_LEVELS = {3: -1, 6: 1, 7: 1, 8: 1, 12: 1}
+
+
+def season_priority(month):
+    """Priorité indicative de la demande, sans majoration forfaitaire du prix."""
+    return month.map(SEASON_LEVELS).fillna(0).astype(int)
 
 
 class GeoKNNPrice:

@@ -11,7 +11,6 @@ Usage : python -m airbnb.monitoring.drift  (écrit reports/drift_report.json)
 from __future__ import annotations
 
 import json
-import sqlite3
 
 import joblib
 import numpy as np
@@ -63,14 +62,12 @@ def main():
     model = joblib.load(ROOT / cfg["serving"]["model_path"])
     cur = pd.read_parquet(ROOT / cfg["data"]["gold_dir"] / "stream_events.parquet")
     cur, _ = filter_outliers(cur, cfg, model.price_bounds)
+    # Même population pour le PSI et la MAE, indépendamment des anciens replays SQLite.
+    preds = model.predict(cur)
+    cur_mae = float(np.mean(np.abs(cur.price.to_numpy() - preds)))
     cur = add_features(cur)
-    cur_mae = None
-    db = ROOT / "data" / "stream" / "predictions.db"
-    if db.exists():
-        with sqlite3.connect(db) as con:
-            s = pd.read_sql("SELECT abs_err FROM predictions WHERE abs_err IS NOT NULL", con)
-        cur_mae = float(s["abs_err"].mean()) if len(s) else None
     rep = drift_report(ref, cur, model.metrics.get("mae"), cur_mae)
+    rep["n_stream"] = len(cur)
     out = ROOT / "reports" / "drift_report.json"
     out.write_text(json.dumps(rep, indent=2, ensure_ascii=False))
     print(json.dumps(rep, indent=2, ensure_ascii=False))

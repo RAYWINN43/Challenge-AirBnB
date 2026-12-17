@@ -23,7 +23,7 @@ import pandas as pd
 
 # a. Colonnes conservées (si présentes dans le snapshot)
 KEEP_COLS = [
-    "id", "host_id", "last_scraped", "name", "description",
+    "id", "host_id", "last_scraped", "name", "description", "price_quote_checkin_date",
     "host_since", "host_response_time", "host_response_rate", "host_acceptance_rate",
     "host_is_superhost", "host_listings_count", "host_total_listings_count",
     "host_has_profile_pic", "host_identity_verified",
@@ -129,6 +129,7 @@ def clean_snapshot(path: Path, city: str, snapshot: str,
 
     df["city"] = city
     df["snapshot_date"] = pd.Timestamp(snapshot)
+    df["stay_date"] = pd.to_datetime(df.pop("price_quote_checkin_date"), errors="coerce")
     snap = df["snapshot_date"]
 
     # b. Conversions
@@ -181,15 +182,17 @@ def deduplicate(df: pd.DataFrame, holdout_from: str) -> pd.DataFrame:
     df["is_holdout"] = df["snapshot_date"] >= pd.Timestamp(holdout_from)
     key = ["id", "price", "accommodates", "bedrooms", "beds", "bathrooms", "room_type",
            "property_type", "is_holdout"]
+    # Deux devis pour des séjours distincts restent deux observations.
+    if "stay_date" in df:
+        key.append("stay_date")
     return (df.sort_values("snapshot_date")
               .drop_duplicates(subset=key, keep="last").reset_index(drop=True))
 
 
 def main() -> None:
     """`make build` : bronze -> silver -> gold (cf. airbnb.data.silver / airbnb.data.gold)."""
-    from airbnb.data import gold, silver
-    silver.main()
-    gold.main()
+    from airbnb.data import local
+    local.main()
 
 
 if __name__ == "__main__":

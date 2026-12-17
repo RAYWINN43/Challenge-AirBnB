@@ -48,10 +48,17 @@ def kpi_neighbourhood(silver: pd.DataFrame) -> pd.DataFrame:
             .reset_index().sort_values(["city", "price_median"], ascending=[True, False]))
 
 
-def build_gold(cfg: dict) -> dict:
+def build_gold(cfg: dict, *, local_catalog: pd.DataFrame | None = None) -> dict:
     gold_dir = ROOT / cfg["data"]["gold_dir"]
     gold_dir.mkdir(parents=True, exist_ok=True)
-    silver = read_silver(cfg)
+    if local_catalog is None:
+        silver = read_silver(cfg)
+    else:
+        # Ne jamais réintroduire des fichiers d'une ancienne exécution.
+        folder = ROOT / cfg["data"]["silver_dir"] / "local"
+        silver = pd.concat([pd.read_parquet(folder / row.city / f"{row.date}.parquet")
+                            for row in local_catalog.itertuples() if row.rows_silver],
+                           ignore_index=True)
 
     model = deduplicate(silver, cfg["data"]["holdout_from"])
     stream = model[model["is_holdout"]]
@@ -65,7 +72,8 @@ def build_gold(cfg: dict) -> dict:
         df.to_parquet(gold_dir / f"{name}.parquet", index=False)
 
     catalog = ROOT / cfg["data"]["bronze_dir"] / "_catalog.csv"
-    bronze_files = len(pd.read_csv(catalog)) if catalog.exists() else None
+    bronze_files = (len(local_catalog) if local_catalog is not None
+                    else len(pd.read_csv(catalog)) if catalog.exists() else None)
     lineage = {
         "built_at": dt.datetime.now().isoformat(timespec="seconds"),
         "bronze": {"archives": bronze_files},

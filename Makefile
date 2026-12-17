@@ -10,10 +10,11 @@ export GIT_PYTHON_REFRESH := quiet
 setup:            ## environnement virtuel + dépendances
 	python3 -m venv .venv && $(PY) -m pip install -U pip && $(PY) -m pip install -r requirements.txt
 
-data:             ## bronze : découverte + téléchargement de tous les snapshots Inside Airbnb
+data:             ## option historique de téléchargement des archives Inside Airbnb
 	$(PY) -m airbnb.data.download
 
-build: silver gold ## architecture médaillon : bronze -> silver -> gold
+build:            ## CSV locaux de dataset -> comparaisons, silver et gold
+	$(PY) -m airbnb.data.local
 
 silver:           ## silver : nettoyage + contrôles qualité, snapshot par snapshot (incrémental)
 	$(PY) -m airbnb.data.silver
@@ -38,7 +39,7 @@ figures:          ## figures EDA + résultats pour les slides
 slides: figures   ## présentation -> slides/Challenge_Airbnb_IA.pptx (Node.js requis)
 	cd slides && npm install --silent && node build_deck.js
 
-all: data build train figures
+all: build train drift figures
 
 notebook:         ## exécute le notebook de présentation (résultats enregistrés dedans)
 	cd notebooks && ../$(PY) -m nbconvert --to notebook --execute --inplace \
@@ -68,7 +69,7 @@ drift:            ## rapport de dérive -> reports/drift_report.json
 data-update:      ## ajoute uniquement les nouveaux snapshots
 	$(PY) -m airbnb.data.download --incremental
 
-retrain: data-update build train drift   ## boucle MLOps : nouvelles données -> nouveau modèle
+retrain: build train drift   ## boucle MLOps : CSV du dépôt -> nouveau modèle
 	curl -s -X POST localhost:8000/reload || true
 
 test:
