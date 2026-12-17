@@ -1,235 +1,330 @@
-# Challenge Airbnb — l'IA qui prédit le prix d'une nuitée
+# Challenge Airbnb — Estimer le prix d’une nuitée selon la saison
 
-Prédire le prix affiché sur Airbnb pour un logement à **Paris, Lyon, Bordeaux et au Pays Basque**,
-à partir de **tous les snapshots Inside Airbnb disponibles** (198 fichiers `listings.csv.gz`,
-2020 → décembre 2026), avec un pipeline complet : collecte → nettoyage → features →
-modèles → MLOps (tracking, registry, CI, monitoring, réentraînement) → serving (API + Web App)
-→ **streaming temps réel** (Kafka).
+À quel tarif proposer un appartement pour quatre personnes à Lyon en mars, en été ou à Noël ?
+L’application estime le **prix affiché par nuit** à Paris, Lyon, Bordeaux et au Pays basque.
+Elle permet de comparer plusieurs dates pour le même logement et de situer son propre tarif
+par rapport aux offres voisines. Les données portent sur les prix proposés. Elles ne permettent
+pas de connaître le montant payé ni le nombre de nuits réservées.
 
-**Démo en ligne :** application <http://167.172.165.129:8501> · API <http://167.172.165.129:8000/docs>
-· MLflow <http://167.172.165.129:5001>
+**Sur les 24 730 observations du test principal**, le modèle final obtient une erreur absolue
+moyenne de **54,51 €**, une erreur relative médiane de **15,8 %** et un **R² de 0,757**.
 
-> Résultats, chiffres et figures : voir [Résultats](#résultats) (remplis automatiquement par
-> `make train` dans `reports/metrics.json`).
+[Démarrage rapide](#démarrage-rapide) · [Résultats](#résultats) · [Notebook exécuté](notebooks/Challenge_Airbnb_pipeline.ipynb) · [Présentation](slides/Challenge_Airbnb_IA.pptx)
 
----
-
-## Architecture
-
-```
- Inside Airbnb (198 snapshots)                                       ┌──────────────┐
-        │  download.py (découverte auto des dates + téléchargement)   │  MLflow      │
-        ▼                                                             │  tracking +  │
- BRONZE data/bronze/<ville>/<date>/listings.csv.gz  (brut, SHA-256)  │  registry    │
-        │  silver.py (colonnes, types, équipements + contrôles qualité)└──────▲───────┘
-        ▼                                                                    │
- SILVER data/silver/listings/<ville>/<date>.parquet  (2,1 M lignes)          │
-        │  gold.py (dédoublonnage, tables modèle / flux / indicateurs)       │
-        ▼                                                                    │
- GOLD   data/gold/listings_model.parquet  (1,05 M observations)              │
-        │  engineering.py (aberrants, géo, saison, KNN-prix, hôte)           │
-        ▼                                                                    │
- train.py : baselines → RF → XGBoost → CatBoost → LightGBM+Optuna → ensemble ┘
-        │
-        ▼ models/model.joblib  (PricePredictor : features + modèles, un seul objet)
-   ┌────┴─────────────┬───────────────────────────┐
-   ▼                  ▼                           ▼
- FastAPI /predict   Streamlit (front)       Kafka (Redpanda) ── producer : annonces du mois
-   │  /metrics        estimation, perfs,       │                 jamais vu par le modèle
-   │                  streaming live, data     ▼
-   │                                        consumer (micro-batch) → topic price-predictions
-   └──────────► Prometheus ◄────────────────── │ + SQLite → dashboard live
-                    │                          │
-                 Grafana                   drift.py (PSI + MAE) → retrain (GitHub Actions)
-```
+**Démo en ligne du groupe** · [Application](http://167.172.165.129:8501) · [API interactive](http://167.172.165.129:8000/docs) · [MLflow](http://167.172.165.129:5001)
 
 ## Démarrage rapide
 
-```bash
-make setup          # venv + dépendances   (macOS : `brew install libomp` pour LightGBM/XGBoost)
-make data           # découvre et télécharge les 198 snapshots (~1,6 Go)
-make build          # médaillon : bronze -> silver (nettoyage + qualité) -> gold
-make train          # entraîne + compare + tune + enregistre (MLflow)   [~1-2 h sur un laptop]
-make figures        # figures des slides -> reports/figures/
-make slides         # présentation (11 slides, Node.js) -> slides/Challenge_Airbnb_IA.pptx
+Le dépôt contient le [modèle entraîné](models/model.joblib) et les [coordonnées des quartiers](models/neighbourhoods.json).
+Pour lancer la démo avec les annonces comparables, il suffit de récupérer les CSV puis de
+construire les tables locales. Le réentraînement est facultatif.
 
-make api            # http://localhost:8000/docs
-make app            # http://localhost:8501
-make mlflow         # http://localhost:5001
-make stream-local   # flux temps réel simulé sans Kafka (voir la page "Streaming live")
-make test           # tests unitaires + API (données synthétiques)
-```
+### 1. Récupérer les données avec Git LFS
 
-Stack complète conteneurisée (API, Web App, Kafka/Redpanda, consumer, MLflow, Prometheus, Grafana) :
+Avec Git et Git LFS installés, exécuter les commandes suivantes. Si le dépôt est déjà cloné,
+lancer uniquement `git lfs pull` à sa racine.
 
 ```bash
-docker compose up -d --build
-docker compose --profile stream run --rm producer     # envoie les annonces dans Kafka
+git lfs install
+git clone https://github.com/RAYWINN43/Challenge-AirBnB.git
+cd Challenge-AirBnB
+git lfs pull
 ```
 
-| Service | URL |
+Le dossier [dataset](dataset/) doit contenir **16 fichiers CSV**, soit environ **897 Mo**.
+Si un petit fichier commence par `version https://git-lfs`, Git a récupéré
+un pointeur. Vérifier l’installation de Git LFS et relancer `git lfs pull`.
+Le [manifeste](reports/dataset_manifest.csv) indique le chemin, la taille et l’empreinte SHA-256 de chaque fichier.
+
+### 2. Démarrer avec Docker Compose
+
+Depuis la racine du dépôt, avec Docker en cours d’exécution, lancer ces deux commandes.
+La première utilise le service `prepare` uniquement pour construire les tables à partir des CSV.
+La seconde lance l’API et l’interface avec le modèle fourni.
+
+```bash
+docker compose --profile training run --rm --build prepare python -m airbnb.data.local
+docker compose up -d --build api webapp
+```
+
+Ouvrir [l’application](http://localhost:8501). Pour vérifier que l’API a chargé le modèle,
+consulter [son état](http://localhost:8000/health) et vérifier que le champ `status` vaut `ok`.
+
+Dans **Estimer un prix**, choisir une ville et un quartier, décrire le logement, puis sélectionner
+**Haute saison**, **Basse saison** ou **Date libre**. Cliquer sur **Estimer le prix** après chaque
+modification. Saisir ensuite son propre tarif pour voir l’écart avec l’estimation et la médiane des voisins.
+
+Pour consulter les journaux, utiliser `docker compose logs api webapp`. Pour arrêter les services,
+utiliser `docker compose down`.
+
+<details>
+<summary><strong>Alternative sans Docker sous Windows avec PowerShell</strong></summary>
+
+Utiliser Python 3.12 comme dans la CI. Les commandes suivantes appellent directement
+l’interpréteur de l’environnement virtuel.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PYTHONPATH = "src"
+$env:PYTHONUTF8 = "1"
+.\.venv\Scripts\python.exe -m airbnb.data.local
+.\.venv\Scripts\python.exe -m streamlit run app/Accueil.py
+```
+
+Par défaut, Streamlit charge le modèle localement. Pour démarrer également l’API, ouvrir
+un autre terminal à la racine du dépôt.
+
+```powershell
+$env:PYTHONUTF8 = "1"
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000
+```
+
+Pour que Streamlit utilise cette API, définir `$env:API_URL = "http://localhost:8000"` avant
+de démarrer Streamlit.
+
+</details>
+
+<details>
+<summary><strong>Alternative sans Docker sous Linux, macOS ou WSL avec Make</strong></summary>
+
+Le [Makefile](Makefile) utilise `.venv/bin/python`. Prévoir Python 3.12, Make et, sous macOS,
+le support OpenMP pour les modèles d’arbres (`brew install libomp`).
+
+```bash
+make setup
+make build
+make app
+```
+
+Dans un autre terminal, `make api` lance FastAPI et `make mlflow` ouvre le suivi des expériences.
+Chaque service occupe son propre terminal.
+
+</details>
+
+## Comprendre les comparaisons
+
+| Question | Calcul |
 |---|---|
-| Web App | http://localhost:8501 |
-| API (Swagger) | http://localhost:8000/docs |
-| MLflow | http://localhost:5001 |
-| Prometheus | http://localhost:9090 |
-| Grafana (admin/admin) | http://localhost:3000 |
+| Combien proposer pour ce logement selon la saison ? | Le modèle fait varier la date du séjour en gardant les autres caractéristiques fixes. L’interface compare mars, juin, juillet, août et les fêtes de décembre selon les mois disponibles pour la ville et l’année. |
+| Que proposent les voisins ? | La carte retient jusqu’à 60 annonces distinctes du même mois de séjour, toutes années confondues. Elle trie par distance dans un rayon de 1 à 20 km, fixé à 3 km par défaut. |
+| Comment les prix ont-ils évolué entre deux relevés ? | La page **Les données** rapproche les annonces par identifiant, calcule la variation de chaque prix renseigné aux deux dates et en prend la médiane. |
 
-## Notebook
+Le [calcul saisonnier](app/seasons.py) utilise mars comme référence quand le mois est disponible.
+Le modèle apprend les écarts de prix à partir des devis, sans majoration fixe en haute saison.
 
-[`notebooks/Challenge_Airbnb_pipeline.ipynb`](notebooks/Challenge_Airbnb_pipeline.ipynb) déroule
-tout le pipeline dans l'ordre du sujet, avec les résultats déjà affichés : collecte, architecture
-médaillon, prétraitement (a. colonnes, b. doublons, c. manquants, d. types), analyse descriptive,
-recodage, valeurs aberrantes, séparation train / test, régressions linéaires simple et multiple
-(Lyon, Paris), modèles avancés, modèle final et mise en production. Il importe le code de
-`src/airbnb/` : les chiffres sont ceux de l'application. Pour le réexécuter : `make notebook`
-(≈ 1 min 30, après `make data build train`).
+Pour figurer sur la [carte des comparables](src/airbnb/features/comparables.py), une annonce doit correspondre à la ville, au type de location et de bien,
+à la capacité, au nombre de chambres, de lits et de salles de bain, au minimum de nuits et à tous
+les équipements cochés. Avec moins de cinq offres, la médiane est fragile. Élargir le rayon permet
+de chercher plus loin sans relâcher les critères. Le modèle peut fournir une estimation même si
+la carte reste vide.
 
-## Démarche
+À Lyon, **4 387 annonces** ont un prix renseigné en juin et en septembre 2026.
+La variation médiane entre ces relevés atteint **+2,56 %**. Les dates et durées des séjours proposés peuvent changer
+entre deux relevés. Cette variation ne mesure donc pas à elle seule l’effet de la saison.
+[Consulter les 24 comparaisons](reports/date_comparisons.csv).
 
-### 1. Collecte (`src/airbnb/data/download.py`)
-La page Inside Airbnb n'affiche que le dernier snapshot, mais les précédents restent servis à
-une URL prévisible. Le script **sonde chaque jour** de 2015 à aujourd'hui (requêtes HEAD
-parallèles) et trouve **198 snapshots** : Lyon (78, depuis 2020), Pays Basque (60, depuis 2022),
-Bordeaux (46, depuis 2023), Paris (14, depuis nov. 2025). Le manifeste est versionné
-(`data/bronze/manifest.csv`) ; `--incremental` ne cherche que les nouveautés (réentraînement mensuel).
+## Données et préparation
 
-### 2. Architecture médaillon (`src/airbnb/data/`)
-Les données sont organisées en trois couches, chacune reconstruite à partir de la précédente :
+Le traitement [airbnb.data.local](src/airbnb/data/local.py) lit quatre relevés [Inside Airbnb](https://insideairbnb.com/get-the-data/) par
+territoire, en décembre 2025, mars, juin et septembre 2026. **Les quatre fichiers de décembre 2025
+ne contiennent aucun tarif.** Ils servent à comparer les volumes et les disponibilités. Le traitement
+écarte les prix manquants de la régression.
 
-| Couche | Contenu | Module | Rôle |
-|---|---|---|---|
-| **Bronze** | 198 `listings.csv.gz` tels que publiés (1,6 Go) + `_catalog.csv` (taille, SHA-256, date d'ingestion) | `download.py` | source immuable : on peut toujours tout reconstruire, une archive republiée est détectée |
-| **Silver** | une table parquet propre et typée par snapshot (2,1 M lignes) + rapport qualité | `silver.py` | nettoyage incrémental (seuls les nouveaux snapshots sont traités) et contrôles : archive lisible, identifiants uniques et non nuls, coordonnées dans la ville, prix médian plausible |
-| **Gold** | `listings_model` (1,05 M observations dédoublonnées), `stream_events` (flux), `kpi_city_snapshot`, `kpi_neighbourhood`, `_lineage.json` | `gold.py` | tables prêtes à l'emploi : le modèle, l'API, le flux et le dashboard ne lisent que cette couche |
+| Étape | Volume | Contenu |
+|---|---:|---|
+| Sources brutes · Bronze | 397 647 lignes | 16 CSV de `dataset/`, identifiés par territoire et date de collecte |
+| Nettoyage · Silver | 192 172 devis | 12 relevés avec prix positif, contrôlés puis enregistrés dans `data/silver/local/` |
+| Dédoublonnage · Gold | 190 502 observations | [Tables Parquet](src/airbnb/data/gold.py) dans `data/gold/` pour le modèle, le flux et les indicateurs locaux |
+| Filtrage pour la modélisation | 187 322 observations | Entraînement, validation, test principal et test temporel |
 
-Le rapport qualité est versionné dans `reports/data_quality.csv` : 186 snapshots conformes,
-12 sans aucun prix publié (déc. 2025 → fév. 2026). `tests/test_medallion.py` vérifie les trois
-couches (snapshot sans prix, incrémentalité, dédoublonnage, isolement de la période future).
+La **date de collecte** provient de `scrape_id` et détermine la séparation temporelle.
+La **date de séjour** provient de `price_quote_checkin_date` et détermine la saison.
+Si elle manque, le modèle utilise la date de collecte.
+Deux devis portant sur des dates de séjour différentes restent distincts. Un relevé de juin
+peut ainsi contenir un devis pour les fêtes de décembre.
 
-### 3. Prétraitement (`src/airbnb/data/build_dataset.py`, appliqué dans silver et gold)
-- **Sélection des colonnes** : 50 colonnes utiles parmi 75-90 (le schéma change entre 2020 et 2026).
-- **Conversion des types** : `"$1,234.00"` → 1234.0, `"t"/"f"` → 1/0, `"95%"` → 0.95,
-  `"1.5 shared baths"` → 1.5 + indicateur partagé, dates → ancienneté en jours.
-- **Équipements** : 40 indicateurs par expressions régulières robustes aux variantes de libellés
-  (« Wifi », « Fast wifi – 500 Mbps »…), + nombre total d'équipements.
-- **Texte** : longueur de description, vocabulaire « haut de gamme » (vue mer, piscine, luxe…).
-- **Valeurs manquantes** : annonces sans prix retirées (inactives : ~45 % des lignes récentes,
-  et 100 % des snapshots déc. 2025 → fév. 2026) ; les autres manquants sont laissés à
-  LightGBM/XGBoost/CatBoost qui les gèrent nativement (imputation médiane pour les modèles linéaires).
-- **Doublons** : une annonce présente dans plusieurs snapshots avec le même prix et les mêmes
-  caractéristiques n'apporte rien → 2,1 M lignes → 1,05 M observations.
-
-### 4. Valeurs aberrantes (`src/airbnb/features/engineering.py`)
-Règles métier (10 € ≤ prix ≤ 2000 €, ≤ 16 voyageurs, nuits minimum ≤ 365) puis quantiles
-0,5 %–99,5 % **par ville appris sur le train** et réappliqués tels quels au test.
-
-### 5. Features
-- Géographie : distance au centre, distance à la côte (Pays Basque), quartier.
-- **Prix du voisinage** : médiane du prix (log) des 25 / 5 annonces les plus proches
-  (BallTree haversine), globale et pour le même type de logement.
-- **Prix de l'hôte** : prix moyen des *autres* annonces du même hôte (conciergeries).
-- Ces deux encodages de la cible sont calculés **hors-fold** (GroupKFold par annonce) : une
-  annonce ne voit jamais son propre prix → pas de fuite.
-- Saisonnalité (mois en sin/cos) et tendance (date du snapshot), ratios lits/chambres/SdB par voyageur.
-
-### 6. Séparation train / test — l'évaluation honnête
-- **Split par annonce** (`GroupShuffleSplit` sur `id`) : une même annonce n'est jamais à la fois
-  en train et en test (sinon on « reconnaît » l'annonce et le score est artificiellement bon).
-- **Holdout temporel** : les snapshots de **décembre 2026 ne sont jamais vus** à l'entraînement.
-  Ils servent (a) de test « dans le futur », y compris sur les annonces **apparues après**
-  l'entraînement (le vrai cas d'usage : « je publie mon logement »), et (b) de flux streaming.
-
-### 7. Modèles (`src/airbnb/models/train.py`)
-Cible = `log(1 + prix)` (distribution asymétrique, erreurs relatives).
-
-| Étape | Modèle | Rôle |
-|---|---|---|
-| 0 | Médiane ville × type | baseline naïve |
-| 1 | Régression linéaire simple (prix ~ capacité) | modèle du sujet |
-| 2 | Régression linéaire multiple (Ridge + one-hot) | modèle du sujet |
-| 3 | Random Forest | premier modèle non linéaire |
-| 4 | XGBoost, CatBoost, LightGBM | gradient boosting, catégories natives |
-| 5 | LightGBM + **Optuna** (20 essais TPE) | optimisation des hyperparamètres |
-| 6 | **Ensemble** (poids NNLS sur la validation) | modèle final |
-
-Toutes les expériences sont tracées dans **MLflow** (paramètres, métriques globales et par
-ville) ; le modèle final est enregistré dans le **Model Registry** (`airbnb-price-model`).
-
-### 8. Serving
-- `PricePredictor` (`src/airbnb/models/predictor.py`) : **un seul objet sérialisé** contient
-  features, encodeurs KNN/hôte, modèles et poids → l'API, l'app et le streaming exécutent
-  exactement le même code (pas d'écart entraînement / production).
-- **API FastAPI** : `/predict` (prix + fourchette P10–P90 + explication SHAP), `/predict/batch`,
-  `/model-info`, `/reload`, `/metrics` (Prometheus).
-- **Web App Streamlit** : estimation avec explication et annonces comparables sur carte,
-  performances du modèle, streaming live, exploration des données.
-
-### 9. Streaming & MLOps
-- **Kafka (Redpanda)** : le producer publie les annonces du mois de holdout comme un flux
-  d'annonces nouvellement publiées ; le consumer les score par micro-batches, publie sur
-  `price-predictions`, stocke en SQLite, expose débit / latence / **MAE glissante** à Prometheus.
-- **Monitoring** : Grafana (dashboard provisionné), `drift.py` calcule le **PSI** par feature et
-  la dérive de performance → décision `retrain`.
-- **CI** (`.github/workflows/ci.yml`) : lint (ruff) + tests (pytest, données synthétiques) +
-  build Docker à chaque push. **Réentraînement planifié** (`retrain.yml`) chaque mois quand
-  Inside Airbnb publie de nouveaux snapshots.
+`make build` reconstruit les tables Silver et Gold et actualise le [rapport qualité](reports/data_quality.csv),
+le manifeste et les comparaisons. Les commandes historiques `make data`, `make silver` et
+`make gold` correspondent à une autre chaîne de collecte. Les résultats ci-dessous reposent
+uniquement sur les CSV versionnés dans `dataset/`.
 
 ## Résultats
 
-Voir `reports/metrics.json`, la page *Performance du modèle* de l'app, et `reports/figures/`.
+Les valeurs ci-dessous proviennent des [métriques enregistrées](reports/metrics.json) pour
+l’expérience MLflow `airbnb-saisons`. La **MAE** mesure l’écart absolu moyen en euros par nuit.
+L’**erreur médiane** est la médiane des écarts absolus en pourcentage du prix affiché.
+Le **R²** du tableau porte sur le prix en euros. L’application affiche aussi le R² sur l’échelle
+`log(1 + prix)`, qui vaut 0,846 sur le test principal.
 
 <!-- RESULTS:START -->
-| Modèle | MAE (€) | RMSE (€) | R² | R² log | Erreur médiane | ±20 % |
-|---|---|---|---|---|---|---|
-| Médiane ville × type | 86.2 | 156.4 | 0.094 | 0.281 | 38.9 % | 27 % |
-| Régression linéaire simple | 86.8 | 149.4 | 0.173 | 0.270 | 42.5 % | 23 % |
-| Régression linéaire multiple | 56.3 | 107.3 | 0.573 | 0.703 | 24.1 % | 42 % |
-| Random Forest | 45.6 | 86.8 | 0.721 | 0.801 | 19.4 % | 51 % |
-| XGBoost | 40.5 | 77.4 | 0.778 | 0.841 | 16.8 % | 57 % |
-| CatBoost | 39.6 | 76.1 | 0.785 | 0.848 | 16.3 % | 59 % |
-| LightGBM (défaut) | 40.0 | 76.7 | 0.782 | 0.845 | 16.5 % | 58 % |
-| LightGBM + Optuna | 39.8 | 76.4 | 0.784 | 0.846 | 16.4 % | 58 % |
-| **Ensemble (final)** | **39.2** | 75.5 | 0.789 | 0.851 | 16.1 % | 59 % |
 
-Par ville (ensemble, test) :
+| Évaluation | Observations | MAE | Erreur médiane | R² | À ±20 % du prix |
+|---|---:|---:|---:|---:|---:|
+| Test principal · mars et juin 2026 | 24 730 | 54,51 € | 15,8 % | 0,757 | 59,6 % |
+| Test temporel · septembre 2026 | 63 833 | 51,86 € | 15,1 % | 0,794 | 62,5 % |
+| Dont identifiants absents des devis antérieurs | 7 709 | 56,24 € | 18,7 % | 0,638 | 52,7 % |
 
-| Ville | MAE (€) | Erreur médiane | R² log | ±20 % |
-|---|---|---|---|---|
-| Paris | 57.8 | 16.3 % | 0.818 | 59 % |
-| Lyon | 23.2 | 15.8 % | 0.732 | 60 % |
-| Bordeaux | 24.1 | 14.7 % | 0.831 | 63 % |
-| Pays Basque | 37.2 | 16.9 % | 0.816 | 57 % |
+Pour un propriétaire qui publie son premier logement, la dernière ligne est la plus pertinente.
+Elle porte sur les annonces absentes de l’historique tarifé. Les devis de test peuvent contenir
+davantage d’informations que le formulaire d’une première annonce.
 
-Test temporel (décembre 2026, jamais vu à l'entraînement) :
+### Test principal par territoire
 
-| Périmètre | N | MAE (€) | Erreur médiane | ±20 % |
-|---|---|---|---|---|
-| Toutes les annonces | 63 852 | 42.9 | 14.0 % | 65 % |
-| Annonces nouvelles | 2 295 | 48.8 | 19.0 % | 52 % |
+| Territoire | MAE | Erreur médiane | R² | À ±20 % du prix |
+|---|---:|---:|---:|---:|
+| Bordeaux | 28,50 € | 14,6 % | 0,798 | 63,0 % |
+| Lyon | 25,32 € | 13,8 % | 0,721 | 64,3 % |
+| Paris | 64,51 € | 16,1 % | 0,722 | 59,0 % |
+| Pays basque | 45,44 € | 16,7 % | 0,820 | 57,1 % |
 
-Test : 195 093 observations d'annonces jamais vues à l'entraînement (split par identifiant).
-Ensemble = 0,52 CatBoost + 0,34 LightGBM + 0,14 XGBoost (poids NNLS sur la validation).
-Streaming (8 000 annonces de décembre rejouées) : MAE 43,5 €, cohérente avec le test temporel → pas de dérive de performance.
+### Choix du modèle
 
-![Comparaison des modèles](reports/figures/05_models_mae.png)
-![Prédit vs réel](reports/figures/07_pred_vs_real.png)
+La régression simple utilise la capacité d’accueil et atteint **113,87 €** de MAE. La régression
+multiple Ridge réduit cette erreur à **70,65 €**. Le meilleur modèle individuel, CatBoost,
+atteint **55,13 €**. L’ensemble réduit la MAE de **59,36 €** par rapport à la régression simple
+et d’environ **0,63 €** par rapport à CatBoost.
+
+![Comparaison des neuf approches sur cinq critères, de la médiane par ville et type de logement au modèle combiné](reports/figures/09_model_matrix.png)
+
+Sur les [six tranches de prix](reports/price_band_confusion.json), **66,1 %** des prédictions
+tombent dans la tranche du prix affiché et **98,6 %** dans cette tranche ou une tranche adjacente.
+
 <!-- RESULTS:END -->
 
-## Arborescence
+### Protocole d’évaluation
 
+1. **Séparer par annonce.** Pour mars et juin, `GroupShuffleSplit` garde toutes les observations
+   d’un même identifiant dans un seul jeu de données. Après filtrage, 88 891 observations servent à entraîner
+   les modèles et 9 868 à régler leurs paramètres et les poids de l’ensemble. Le test principal
+   porte sur d’autres identifiants.
+2. **Réserver septembre.** Le seuil `holdout_from` du [fichier de configuration](configs/config.yaml)
+   vaut `2026-09-01`. Tous les relevés à partir de cette date restent à part. Certaines annonces
+   de septembre existaient déjà en mars ou en juin, d’où le calcul séparé sur les nouveaux identifiants.
+3. **Construire les variables.** Le [prétraitement](src/airbnb/features/engineering.py) applique
+   les règles métier puis les quantiles de prix de 0,5 % et 99,5 % par territoire établis
+   sur l’entraînement. Les [109 variables](reports/feature_importance.csv) décrivent le logement, sa localisation
+   et la saison du séjour. À l’entraînement, le calcul du prix médian des 25 voisins et des tarifs
+   de l’hôte utilise cinq groupes. Chaque groupe reçoit des indicateurs calculés à partir des
+   quatre autres pour exclure le prix de l’annonce à prédire.
+4. **Combiner les prédictions.** Le [script d’entraînement](src/airbnb/models/train.py)
+   apprend les poids sur la validation. Le modèle fourni combine CatBoost (55,1 %),
+   XGBoost (22,5 %) et LightGBM (22,4 %) sur l’échelle `log(1 + prix)` avant de revenir aux euros.
+
+## Tester l’API
+
+Dans [Swagger](http://localhost:8000/docs), ouvrir **POST /predict**, cliquer sur **Try it out**
+et envoyer cet exemple de logement parisien pour quatre voyageurs.
+
+```json
+{
+  "city": "paris",
+  "latitude": 48.8606,
+  "longitude": 2.3376,
+  "room_type": "Entire home/apt",
+  "property_type": "Entire rental unit",
+  "accommodates": 4,
+  "bedrooms": 2,
+  "beds": 2,
+  "bathrooms": 1,
+  "amenities": ["wifi", "kitchen", "washer", "elevator", "tv"],
+  "minimum_nights": 2,
+  "number_of_reviews": 0,
+  "snapshot_date": "2026-06-21"
+}
 ```
-configs/config.yaml          paramètres (villes, seuils, holdout, MLflow, Kafka)
-src/airbnb/data/             médaillon : download (bronze), silver, gold
-src/airbnb/features/         aberrants + feature engineering
-src/airbnb/models/           entraînement, métriques, PricePredictor, schéma d'entrée
-src/airbnb/streaming/        producer / consumer Kafka
-src/airbnb/monitoring/       dérive (PSI) et décision de réentraînement
-src/airbnb/reporting/        figures des slides
-notebooks/                   notebook de présentation du pipeline complet
-api/                         FastAPI
-app/                         Streamlit (front)
-tests/                       pytest
-monitoring/                  Prometheus + Grafana
-slides/                      présentation (build_deck.js -> .pptx)
+
+Dans le [schéma de l’API](src/airbnb/models/schema.py), `snapshot_date` désigne la **date du
+séjour demandé**. Si le champ est absent, l’API utilise la date du jour.
+Les territoires acceptés sont `paris`, `lyon`, `bordeaux` et `pays-basque`.
+Pour comparer plusieurs dates, envoyer une liste de logements à `POST /predict/batch`
+(jusqu’à 5 000 par requête).
+
+La [réponse individuelle](api/main.py) contient le tarif en euros, les bornes `price_low` et `price_high`,
+la version du modèle et les contributions SHAP de la composante LightGBM. La fourchette utilise
+les 10ᵉ et 90ᵉ centiles des erreurs du test sur l’échelle logarithmique. Sa couverture peut
+varier selon le territoire et le logement. [Voir le calcul](src/airbnb/models/predictor.py).
+
+## Réentraîner et vérifier le projet
+
+**Le réentraînement remplace le modèle et les rapports locaux.** Pour conserver les résultats
+fournis, travailler dans une copie du dépôt. Le service Docker `prepare` exécuté sans commande
+supplémentaire enchaîne la préparation des CSV, le calcul des centres de quartier, l’entraînement,
+la mesure de dérive et la génération des figures.
+
+```bash
+docker compose --profile training run --rm --build prepare
 ```
+
+Docker utilise trois essais Optuna par défaut. Pour en demander vingt, ajouter `-e TRIALS=20`
+avant `prepare`. Après réentraînement, redémarrer les services actifs pour charger le nouveau modèle.
+MLflow conserve l’ensemble complet comme fichier `model.joblib` et enregistre la composante
+LightGBM dans le registre `airbnb-price-model`.
+
+### Commandes de développement
+
+Après `make setup`, sous Linux, macOS ou WSL, les commandes suivantes utilisent le [Makefile](Makefile).
+
+| Commande | Effet |
+|---|---|
+| `make lint` et `make test` | Lancer Ruff et les 19 tests sur données synthétiques, sans les CSV complets |
+| `make train` | Après `make build`, entraîner et comparer les modèles, puis actualiser les coordonnées des quartiers |
+| `make all` | Reconstruire les tables, entraîner avec 20 essais Optuna, mesurer la dérive et générer les figures |
+| `make train-fast` | Après `make build`, entraîner sur 20 000 identifiants sans optimisation, avec remplacement du modèle local |
+| `make notebook` | Après l’entraînement complet, réexécuter le notebook et enregistrer ses sorties |
+| `make slides` | Après l’entraînement complet, régénérer les figures et la présentation avec Node.js et npm |
+
+La base MLflow fournie référence le répertoire `/project` du conteneur. Pour entraîner hors
+Docker et conserver les nouveaux essais dans une base locale séparée, utiliser ces commandes.
+
+```bash
+export MLFLOW_TRACKING_URI=sqlite:///.venv/experiences.db
+make all
+.venv/bin/mlflow ui --backend-store-uri "$MLFLOW_TRACKING_URI" --port 5001
+```
+
+Les graphiques détaillés de l’application et le notebook utilisent notamment
+`reports/test_predictions.parquet`, produit par l’entraînement et absent du dépôt.
+Après un entraînement séparé, `make drift` actualise le rapport de dérive et `make figures`
+régénère les graphiques. Les chiffres de ce README se mettent à jour manuellement.
+
+## Rejouer les annonces et suivre les performances
+
+Après la préparation des tables, démarrer tous les services puis lancer le producteur Kafka.
+
+```bash
+docker compose up -d --build
+docker compose --profile stream run --rm producer
+```
+
+Le [producteur](src/airbnb/streaming/producer.py) rejoue jusqu’à 20 000 observations de septembre
+sur le topic Kafka `listings` via Redpanda. Le [consommateur](src/airbnb/streaming/consumer.py)
+estime les prix par lots, publie sur `price-predictions` et écrit dans SQLite. La page
+[Streaming en direct](http://localhost:8501/streaming) affiche notamment l’erreur glissante sur
+500 annonces. Sans Kafka, `make stream-local` réinitialise la base locale de simulation et rejoue
+6 000 annonces pour une application Streamlit lancée hors Docker.
+
+| Service local | Usage |
+|---|---|
+| [FastAPI](http://localhost:8000/docs) | Prédiction, [version et variables](http://localhost:8000/model-info), [métriques](http://localhost:8000/metrics) |
+| [MLflow](http://localhost:5001) | Comparer les essais de l’expérience `airbnb-saisons` |
+| [Prometheus](http://localhost:9090) et [Grafana](http://localhost:3000) | Suivre le débit, la latence et les erreurs du flux |
+
+Le [rapport de dérive](reports/drift_report.json) compare les 63 833 observations de septembre
+au test principal. L’indice de stabilité des prix (PSI) vaut 0,0044. La règle de détection
+ne recommande pas de réentraînement pour cette campagne.
+
+La [CI](.github/workflows/ci.yml) lance Ruff, les tests
+et la construction de l’image Docker. Le [réentraînement planifié](.github/workflows/retrain.yml)
+relit les CSV Git LFS du dépôt le 25 de chaque mois et archive les nouveaux résultats.
+Pour intégrer des campagnes récentes à l’entraînement, ajouter les CSV et revoir `holdout_from`.
+
+## Documents du groupe
+
+**IPSSI · Groupe 13** — Antoine Blain, Evan Martin et Yan Langwana
+
+La [présentation de 11 diapositives](slides/Challenge_Airbnb_IA.pptx) et le
+[notebook](notebooks/Challenge_Airbnb_pipeline.ipynb) décrivent l’étude sur 16 relevés.
+Le [rapport PDF](report/Rapport_Challenge_Airbnb_Groupe13.pdf) et le
+[plan d’enregistrement](docs/plan_recording.md) décrivent la version antérieure sur 198 relevés.
+Pour les chiffres de la version actuelle, consulter les [résultats du modèle](reports/metrics.json).
