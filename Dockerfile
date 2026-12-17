@@ -8,6 +8,7 @@ COPY configs configs
 COPY src src
 COPY api api
 COPY app app
+COPY .streamlit .streamlit
 ENV PYTHONPATH=/app/src PYTHONUNBUFFERED=1 MLFLOW_DISABLE_AGENT_HINT=1
 EXPOSE 8000 8501
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
