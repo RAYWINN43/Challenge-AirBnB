@@ -57,12 +57,20 @@ services:
       redpanda: {condition: service_healthy}
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.14.3
-    command: mlflow ui --backend-store-uri sqlite:////mlflow/mlflow.db --host 0.0.0.0 --port 5000
+    # Même version que l'entraînement : une image plus ancienne ne sait pas lire la base
+    # (schéma MLflow 3) et le conteneur s'arrête au démarrage.
+    image: ghcr.io/mlflow/mlflow:v3.18.1
+    # Le dossier du projet est monté (pas le fichier mlflow.db seul) : si la base manque,
+    # Docker créerait un dossier vide à sa place. --allowed-hosts : MLflow 3 refuse sinon
+    # les requêtes arrivant par l'IP publique du serveur (« Invalid Host header »).
+    command: >
+      mlflow server --backend-store-uri sqlite:////project/mlflow.db
+      --default-artifact-root /project/mlruns --host 0.0.0.0 --port 5000
+      --allowed-hosts "${MLFLOW_ALLOWED_HOSTS:-*}"
     volumes:
-      - ./mlflow.db:/mlflow/mlflow.db
-      - ./mlruns:/mlruns
+      - .:/project
     ports: ["5001:5000"]
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:v2.53.0

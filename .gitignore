@@ -12,7 +12,6 @@ data/stream/
 data/serving/
 # artefacts MLflow
 mlruns/
-mlflow.db
 mlartifacts/
 # modèle (~ plusieurs centaines de Mo) : versionné dans MLflow / release GitHub
 models/*.joblib
