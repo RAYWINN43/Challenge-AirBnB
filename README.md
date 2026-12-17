@@ -6,6 +6,9 @@ Prédire le prix affiché sur Airbnb pour un logement à **Paris, Lyon, Bordeaux
 modèles → MLOps (tracking, registry, CI, monitoring, réentraînement) → serving (API + Web App)
 → **streaming temps réel** (Kafka).
 
+**Démo en ligne :** application <http://167.172.165.129:8501> · API <http://167.172.165.129:8000/docs>
+· MLflow <http://167.172.165.129:5001>
+
 > Résultats, chiffres et figures : voir [Résultats](#résultats) (remplis automatiquement par
 > `make train` dans `reports/metrics.json`).
 

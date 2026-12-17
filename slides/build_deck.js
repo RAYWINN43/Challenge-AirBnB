@@ -653,6 +653,9 @@ pres.addSection({ title: section });
   });
   text(s, "Merci. Des questions ?", { x: X0, y: 5.8, w: 7, h: 0.6, fontSize: 28, bold: true,
     color: C.background1 });
+  text(s, "Démo en ligne : 167.172.165.129:8501", { x: 7.2, y: 5.92, w: W - X0 - 7.2, h: 0.4,
+    fontSize: 16, bold: true, color: C.accent1, align: "right",
+    hyperlink: { url: "http://167.172.165.129:8501" } });
   text(s, "github.com/RAYWINN43/Challenge-AirBnB", { x: X0, y: 6.45, w: 7, h: 0.35, fontSize: 14,
     color: ON_DARK });
   text(s, "Groupe 13 · Antoine Blain · Evan Martin · Yan Langwana", { x: 7.2, y: 6.45,
