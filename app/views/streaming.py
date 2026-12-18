@@ -17,7 +17,7 @@ from common import (
 )
 
 page_header("Scoring en temps réel",
-            "Producer Kafka (relevés de septembre 2026, réservés au test) → consumer → modèle → "
+            "Producer Kafka (annonces de décembre 2026, jamais vues) → consumer → modèle → "
             "topic <code>price-predictions</code> + base SQLite")
 
 DB = ROOT / "data" / "stream" / "predictions.db"

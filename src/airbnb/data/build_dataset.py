@@ -191,8 +191,9 @@ def deduplicate(df: pd.DataFrame, holdout_from: str) -> pd.DataFrame:
 
 def main() -> None:
     """`make build` : bronze -> silver -> gold (cf. airbnb.data.silver / airbnb.data.gold)."""
-    from airbnb.data import local
-    local.main()
+    from airbnb.data import gold, silver
+    silver.main()
+    gold.main()
 
 
 if __name__ == "__main__":

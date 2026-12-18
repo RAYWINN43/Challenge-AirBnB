@@ -1,0 +1,63 @@
+{
+  "test": {
+    "source": "stream_events.parquet (snapshots de décembre 2026)",
+    "n": 63852,
+    "jamais_vu_par": "les deux modèles"
+  },
+  "198 snapshots (models/model.joblib)": {
+    "mae": 42.879,
+    "rmse": 79.385,
+    "r2": 0.812,
+    "r2_log": 0.873,
+    "mape": 18.302,
+    "mdape": 13.963,
+    "within_10pct": 37.609,
+    "within_20pct": 65.429,
+    "by_city": {
+      "bordeaux": {
+        "mae": 21.7,
+        "mdape": 11.63
+      },
+      "lyon": {
+        "mae": 31.51,
+        "mdape": 15.9
+      },
+      "paris": {
+        "mae": 49.16,
+        "mdape": 14.35
+      },
+      "pays-basque": {
+        "mae": 35.3,
+        "mdape": 13.2
+      }
+    }
+  },
+  "16 relevés (dataset/)": {
+    "mae": 55.483,
+    "rmse": 96.329,
+    "r2": 0.723,
+    "r2_log": 0.795,
+    "mape": 24.612,
+    "mdape": 18.087,
+    "within_10pct": 29.41,
+    "within_20pct": 54.009,
+    "by_city": {
+      "bordeaux": {
+        "mae": 26.86,
+        "mdape": 14.55
+      },
+      "lyon": {
+        "mae": 33.77,
+        "mdape": 17.58
+      },
+      "paris": {
+        "mae": 64.61,
+        "mdape": 18.9
+      },
+      "pays-basque": {
+        "mae": 45.85,
+        "mdape": 17.99
+      }
+    }
+  }
+}

@@ -779,6 +779,35 @@ autre prix) avant l'entraînement. Sur les \textbf{annonces réellement nouvelle
 de l'hôte qui publie son logement, l'erreur médiane est de \pct{19,0} : c'est l'estimation
 la plus honnête de la performance attendue en conditions réelles.
 
+\subsection{Plus d'historique, de meilleures prédictions}
+
+Pour vérifier l'intérêt de collecter \emph{toutes} les dates, nous avons entraîné le même
+pipeline (mêmes variables, mêmes modèles, même ensemble) sur un jeu réduit : les 16 fichiers
+CSV détaillés du dossier \code{dataset/}, soit quatre relevés par zone de décembre 2025 à
+septembre 2026. Les deux modèles sont ensuite évalués sur \textbf{les mêmes 63\,852 annonces
+de décembre 2026}, qu'aucun des deux n'a vues (\code{airbnb.reporting.compare\_models},
+résultat dans \code{reports/model\_comparison.json}).
+
+\begin{table}[H]
+\centering\sffamily\small
+\caption{Même pipeline, deux jeux d'entraînement, même test (décembre 2026).}
+\label{tab:donnees}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\rowcolor{soft}Données d'entraînement & MAE & Erreur médiane & R² & À $\pm$\pct{20}\\
+\midrule
+\textbf{198 snapshots (2020--2026)} & \textbf{\eur{42,9}} & \textbf{\pct{14,0}} &
+  \textbf{0,81} & \textbf{\pct{65}}\\
+16 relevés (déc. 2025 -- sept. 2026) & \eur{55,5} & \pct{18,1} & 0,72 & \pct{54}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'historique complet réduit l'erreur moyenne de \eur{12,6} (\pct{-23}) et l'emporte dans les
+quatre zones (erreur médiane à Paris : \pct{14,3} contre \pct{18,9}). C'est le modèle
+retenu : plus de snapshots signifie plus d'annonces différentes, plus de saisons observées
+et des prix de voisinage mieux estimés.
+
 % ==================================================================
 \section{Mise en production}
 \label{sec:prod}
@@ -820,7 +849,12 @@ l'effet, en pourcentage, de chaque caractéristique sur le prix (valeurs SHAP ca
 LightGBM).
 
 L'\textbf{application Streamlit} comporte quatre pages : estimation d'un prix, performance du
-modèle, streaming en direct et exploration des données.
+modèle, streaming en direct et exploration des données. La page d'estimation demande aussi
+la \textbf{date du séjour} : le même logement est estimé en mars (basse saison), en été et
+pendant les fêtes de décembre (\code{/predict/batch}), et chaque estimation est comparée à la
+médiane des annonces voisines identiques pour le même mois de séjour. Ces comparaisons
+s'appuient sur les CSV détaillés de \code{dataset/}, qui indiquent la date de séjour de
+chaque devis (\code{price\_quote\_checkin\_date}).
 
 \begin{figure}[H]
 \centering
@@ -858,7 +892,7 @@ une latence inférieure à 1~ms par annonce. Un mode local permet la démonstrat
   \item \textbf{Suivi des expériences} : chaque modèle est une exécution MLflow ; le modèle
         final est enregistré dans le registre de modèles \code{airbnb-price-model}.
   \item \textbf{Intégration continue} (GitHub Actions) : à chaque modification, vérification
-        du style (ruff), 14 tests automatisés (pytest) et construction de l'image Docker.
+        du style (ruff), 19 tests automatisés (pytest) et construction de l'image Docker.
   \item \textbf{Détection de dérive} : l'indice de stabilité de population (PSI) compare la
         distribution des variables clés entre l'entraînement et le flux, et l'erreur du flux
         est comparée à celle du test. Actuellement, seule la dérive du prix est modérée
@@ -874,8 +908,10 @@ une latence inférieure à 1~ms par annonce. Un mode local permet la démonstrat
 
 \begin{itemize}
   \item \textbf{Prix et date du séjour.} Le prix d'une annonce varie selon la date réservée
-        (week-end, vacances, événements). Le fichier \code{calendar.csv.gz} d'Inside Airbnb,
-        non exploité ici, permettrait de prédire un prix par date.
+        (week-end, vacances, événements). Les snapshots récents donnent la date de séjour de
+        chaque devis : l'application s'en sert déjà pour comparer les saisons ; l'intégrer à
+        l'entraînement sur les 198 snapshots, ou exploiter \code{calendar.csv.gz}, permettrait
+        de prédire un prix par date.
   \item \textbf{Informations absentes.} Les photos, la qualité réelle de la décoration ou
         la vue exacte influencent le prix mais ne figurent pas dans les données ; un modèle
         de vision sur les photos est une piste.
@@ -909,8 +945,9 @@ et réentraîne le modèle chaque mois.
 make setup          # environnement Python et dépendances (macOS : brew install libomp)
 make data           # bronze : découverte et téléchargement des 198 snapshots (1,6 Go)
 make build          # silver puis gold : nettoyage, contrôles qualité, dédoublonnage
+make build-local    # CSV de dataset/ (git lfs pull) : comparaisons de saison de l'app
 make train          # entraînement, Optuna, ensemble, MLflow (environ 1 h 20)
-make test           # 14 tests automatisés
+make test           # 19 tests automatisés
 make app            # application web   -> http://localhost:8501
 make api            # API               -> http://localhost:8000/docs
 make stream-local   # démonstration du flux sans Kafka

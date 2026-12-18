@@ -1,16 +1,16 @@
 {
   "psi": {
-    "price": 0.0043594374529893985,
-    "accommodates": 0.003136581658813252,
-    "bedrooms": 0.0615799275275258,
-    "dist_center_km": 0.0007148832135540641,
-    "number_of_reviews": 0.002013571781679938,
-    "availability_365": 0.028687977370521915,
-    "minimum_nights": 0.025053668611784277,
-    "n_amenities": 0.0026048806013175023
+    "price": 0.16792616844889646,
+    "accommodates": 0.010694976574972048,
+    "bedrooms": 0.030092657072709708,
+    "dist_center_km": 0.09381254213369675,
+    "number_of_reviews": 0.006657227935051882,
+    "availability_365": 0.0775597798132294,
+    "minimum_nights": 0.02527020862363899,
+    "n_amenities": 0.006489204616484683
   },
   "level": {
-    "price": "stable",
+    "price": "modérée",
     "accommodates": "stable",
     "bedrooms": "stable",
     "dist_center_km": "stable",
@@ -21,43 +21,42 @@
   },
   "city_mix": {
     "reference": {
-      "paris": 0.661,
-      "pays-basque": 0.145,
-      "bordeaux": 0.116,
-      "lyon": 0.078
+      "bordeaux": 0.162,
+      "lyon": 0.211,
+      "paris": 0.353,
+      "pays-basque": 0.274
     },
     "current": {
-      "paris": 0.672,
-      "pays-basque": 0.13,
-      "bordeaux": 0.12,
-      "lyon": 0.079
+      "bordeaux": 0.116,
+      "lyon": 0.08,
+      "paris": 0.683,
+      "pays-basque": 0.121
     }
   },
   "psi_by_city": {
     "bordeaux": {
-      "price": 0.003459728368027785,
-      "dist_center_km": 0.0038750145436873776,
-      "accommodates": 0.005605184817989273
+      "price": 0.0366704318354618,
+      "dist_center_km": 0.018551938421502316,
+      "accommodates": 0.010113939562188583
     },
     "lyon": {
-      "price": 0.02012028361362438,
-      "dist_center_km": 0.007395937736349239,
-      "accommodates": 0.003609622249426355
+      "price": 0.39165362110548924,
+      "dist_center_km": 0.003544311851758911,
+      "accommodates": 0.010260119898210004
     },
     "paris": {
-      "price": 0.010564342565017301,
-      "dist_center_km": 0.0005722357193827652,
-      "accommodates": 0.0018140886376471787
+      "price": 0.004068872848414895,
+      "dist_center_km": 0.0033135434597790694,
+      "accommodates": 0.0012591264019243915
     },
     "pays-basque": {
-      "price": 0.012148116438198847,
-      "dist_center_km": 0.012254825059429552,
-      "accommodates": 0.0029202941163171937
+      "price": 0.0918969438236156,
+      "dist_center_km": 0.02941968441673091,
+      "accommodates": 0.008600136467379109
     }
   },
-  "test_mae": 54.506838427606006,
-  "current_mae": 51.86223245359716,
+  "test_mae": 39.165463203922776,
+  "current_mae": 43.52236814958835,
   "performance_drift": false,
-  "retrain": false,
-  "n_stream": 63833
+  "retrain": false
 }

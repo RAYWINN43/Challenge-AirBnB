@@ -4,16 +4,18 @@ export PYTHONPATH := src
 export MLFLOW_DISABLE_AGENT_HINT := 1
 export GIT_PYTHON_REFRESH := quiet
 
-.PHONY: setup data data-update build silver gold notebook train train-fast neighbourhoods figures all api app mlflow slides \
+.PHONY: setup data data-update build build-local silver gold notebook train train-fast neighbourhoods figures all api app mlflow slides \
         stream-local produce consume drift retrain test lint docker-up docker-down
 
 setup:            ## environnement virtuel + dépendances
 	python3 -m venv .venv && $(PY) -m pip install -U pip && $(PY) -m pip install -r requirements.txt
 
-data:             ## option historique de téléchargement des archives Inside Airbnb
+data:             ## bronze : découverte + téléchargement de tous les snapshots Inside Airbnb
 	$(PY) -m airbnb.data.download
 
-build:            ## CSV locaux de dataset -> comparaisons, silver et gold
+build: silver gold ## architecture médaillon : bronze -> silver -> gold (198 snapshots)
+
+build-local:      ## CSV détaillés de dataset/ (Git LFS) -> comparaisons de saison de l'app
 	$(PY) -m airbnb.data.local
 
 silver:           ## silver : nettoyage + contrôles qualité, snapshot par snapshot (incrémental)
@@ -39,7 +41,7 @@ figures:          ## figures EDA + résultats pour les slides
 slides: figures   ## présentation -> slides/Challenge_Airbnb_IA.pptx (Node.js requis)
 	cd slides && npm install --silent && node build_deck.js
 
-all: build train drift figures
+all: data build train drift figures
 
 notebook:         ## exécute le notebook de présentation (résultats enregistrés dedans)
 	cd notebooks && ../$(PY) -m nbconvert --to notebook --execute --inplace \
@@ -69,7 +71,7 @@ drift:            ## rapport de dérive -> reports/drift_report.json
 data-update:      ## ajoute uniquement les nouveaux snapshots
 	$(PY) -m airbnb.data.download --incremental
 
-retrain: build train drift   ## boucle MLOps : CSV du dépôt -> nouveau modèle
+retrain: data-update build train drift   ## boucle MLOps : nouvelles données -> nouveau modèle
 	curl -s -X POST localhost:8000/reload || true
 
 test:

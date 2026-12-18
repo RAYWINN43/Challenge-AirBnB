@@ -195,12 +195,28 @@ def load_test_predictions() -> pd.DataFrame:
 
 @st.cache_data
 def load_comparables() -> pd.DataFrame:
+    import pyarrow.parquet as pq
+
     from airbnb.data.build_dataset import AMENITIES
     from airbnb.features.comparables import MATCH_FIELDS
     p = ROOT / "data" / "gold" / "listings_model.parquet"
     cols = [*MATCH_FIELDS, "latitude", "longitude", "id", "price", "neighbourhood_cleansed",
             "snapshot_date", "stay_date", *[f"am_{k}" for k in AMENITIES]]
-    return pd.read_parquet(p, columns=cols) if p.exists() else pd.DataFrame(columns=cols)
+    if not p.exists():
+        return pd.DataFrame(columns=cols)
+    have = set(pq.read_schema(p).names)
+    # Annonces récentes seulement (tous les mois de l'année y sont présents) : la table
+    # complète (1 M lignes) prendrait trop de mémoire sur un petit serveur.
+    df = pd.read_parquet(p, columns=[c for c in cols if c in have],
+                         filters=[("snapshot_date", ">=", pd.Timestamp("2025-01-01"))])
+    if "stay_date" not in df:  # snapshots sans devis daté : le séjour suit le relevé
+        df["stay_date"] = df["snapshot_date"]
+    df["stay_date"] = pd.to_datetime(df["stay_date"]).fillna(df["snapshot_date"])
+    am = [c for c in df if c.startswith("am_")]
+    df[am] = df[am].fillna(0).astype("int8")
+    for c in ("city", "room_type", "property_type", "neighbourhood_cleansed"):
+        df[c] = df[c].astype("category")
+    return df
 
 
 def predict(payload: dict) -> dict:

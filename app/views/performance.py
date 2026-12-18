@@ -22,8 +22,8 @@ from common import (
 )
 
 page_header("Performance du modèle",
-            "Test par identifiant de logement sur les relevés de mars et juin. "
-            "Un second test vérifie les estimations sur les relevés de septembre 2026.")
+            "Toutes les mesures portent sur des annonces que le modèle n'a jamais vues : "
+            "la séparation entraînement / test se fait par identifiant d'annonce.")
 
 metrics = load_metrics()
 if not metrics:
@@ -79,7 +79,7 @@ left, right = st.columns(2, gap="large")
 with left:
     with st.container(border=True, height="stretch"):
         st.subheader("Test du futur")
-        st.caption("Relevés de septembre 2026, gardés à part pendant l’entraînement")
+        st.caption("Snapshots de décembre 2026, jamais utilisés pour l'entraînement")
         tm = metrics.get("temporal", {})
         for key, label, n in [("future_all", "Toutes les annonces", tm.get("n_future")),
                               ("future_new_listings", "Annonces nouvelles",

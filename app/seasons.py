@@ -123,7 +123,7 @@ def snapshots(city, key):
     if not (folder / "date_comparisons.csv").exists():
         st.info("Lancez le traitement des CSV locaux pour accéder aux comparaisons.")
         return
-    q = pd.read_csv(folder / "data_quality.csv")
+    q = pd.read_csv(folder / "dataset_quality.csv")
     q = q.loc[q.city == city].sort_values("date").set_index("date")
     pairs = pd.read_csv(folder / "date_comparisons.csv")
     if len(q) < 2:

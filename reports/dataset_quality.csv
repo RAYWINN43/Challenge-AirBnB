@@ -1,0 +1,17 @@
+city,date,file,sha256,bytes,available_30,dated_quotes,rows_bronze,missing_columns,duplicated_ids,null_ids,rows_silver,pct_priced,pct_out_of_area,price_median,status,issues
+bordeaux,2025-12-22,dataset/BORDEAUlistings.csv/22decembrelistings.csv,45d3a73fa8c29e7ee6f439aae58a3108950cf0c131494664cbe6b0fc2a8198e8,22015175,10.819950738916257,0,12180,1,0,0,0,0.0,,,sans_prix,aucun prix publié
+bordeaux,2026-03-25,dataset/BORDEAUlistings.csv/25marslistings.csv,07d30f55faddc22ab6fd2006b9be19b026d21d6d4f8088ecb6ccfc5d634ad55c,18782641,14.676781002638522,6554,6822,0,0,0,6554,96.1,0.0,108.22,ok,
+bordeaux,2026-06-22,dataset/BORDEAUlistings.csv/22juinlistings.csv,92ab5fd9e43a6686c8883e4ccab2844baf59a097dbca6725096c6e884f856990,29659520,10.788737005811575,8413,12217,0,0,0,8413,68.9,0.0,107.79,ok,
+bordeaux,2026-09-17,dataset/BORDEAUlistings.csv/17septembrelistings.csv,0790cb6c505f18c455f29776362366ab6e00bf64fb902e5be43783590ff8c1c5,29216589,9.021470612617094,7722,12063,0,0,0,7722,64.0,0.0,107.5,ok,
+lyon,2025-12-22,dataset/LYONlistings.csv/22decembrelistings.csv,94b878297829551f5a18367a805691eceacf67d9b9d1f1f14e2cbd0cc58a4725,16537862,9.837142857142856,0,9800,1,0,0,0,0.0,,,sans_prix,aucun prix publié
+lyon,2026-03-25,dataset/LYONlistings.csv/25marslistings.csv,35ca5df0b6f4db68c271cf3a01581d4af0f80ab801a80b212c8e52c103b2593b,11901409,15.319327731092438,4230,4403,0,0,0,4230,96.1,0.0,112.98,ok,
+lyon,2026-06-22,dataset/LYONlistings.csv/22juinlistings.csv,dd61ffcb44d1ebabf9e2353aa227073702cf952ae2db2706e835c9996776aa23,20715201,10.132016743586991,5427,9317,0,0,0,5427,58.2,0.0,103.68,ok,
+lyon,2026-09-17,dataset/LYONlistings.csv/17septembrelistings.csv,395aadbddd70460c68d69b262064b4e8c740501c68fbb76f247f15d5cad4dc6e,20598637,7.88120856428649,5069,9201,0,0,0,5069,55.1,0.0,110.0,ok,
+paris,2025-12-13,dataset/PARISlistings.csv/13decembrelistings.csv,40670ed6c2635bc26c532c5a99f3db2789783b7a1ff6ea75f354a991700a75b2,151064924,9.131366932780791,0,82045,1,0,0,0,0.0,,,sans_prix,aucun prix publié
+paris,2026-03-21,dataset/PARISlistings.csv/21marslistings.csv,aa455e3f0c605579adc3fe229ac14b777f6a85679381293fc25af15bd32729c4,101876305,11.222403151674326,35948,38075,0,0,0,35948,94.4,0.0,226.0,ok,
+paris,2026-06-16,dataset/PARISlistings.csv/16juinlistings.csv,d649cb86c338ed87e0d75f1184143baf78f7c358bdc20f27d6b083aaa0d26e42,181055355,7.53413406454769,48402,77679,0,0,0,48402,62.3,0.0,205.5,ok,
+paris,2026-09-16,dataset/PARISlistings.csv/16septembrelistings.csv,70e1131d63b357fd3b92321b51429808bb69d795d2884ca6da6b9d0275d86a4e,180515904,6.112081815707268,43537,77149,0,0,0,43537,56.4,0.0,218.0,ok,
+pays-basque,2025-12-25,dataset/paysbasquelistings.csv/25decembrelistings.csv,a0d905a642f52e8ad5e73b1d6d430b069aefa5b154de991e5993764f207c0027,21577910,11.13517814516842,0,11311,1,0,0,0,0.0,,,sans_prix,aucun prix publié
+pays-basque,2026-03-26,dataset/paysbasquelistings.csv/26marslistings.csv,34d278aa03de63b0a131ba126a8f10fa8ef60480c206ce8235c722f51975a5e5,29915258,10.543276326069972,8912,11519,0,0,0,8912,77.4,0.0,137.0,ok,
+pays-basque,2026-06-23,dataset/paysbasquelistings.csv/23juinlistings.csv,e1867cbf65d9de23ba960ddc85ca45cc23a50b15cfb704df9e8e39159e7299ee,31559867,9.494743812598294,9600,12081,0,0,0,9600,79.5,0.0,151.0,ok,
+pays-basque,2026-09-19,dataset/paysbasquelistings.csv/19septembrelistings.csv,bbc6c4961a7911b34cb366887f4815ee45c055da3d6d21fe3b4ce8e529fe2a0b,30410844,10.593042002545609,8358,11785,0,0,0,8358,70.9,0.0,140.0,ok,

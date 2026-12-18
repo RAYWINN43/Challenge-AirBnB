@@ -36,6 +36,8 @@ services:
       - sh
       - -ec
       - |
+        python -m airbnb.data.download --incremental
+        python -m airbnb.data.build_dataset
         python -m airbnb.data.local
         python -m airbnb.models.schema
         python -m airbnb.models.train --trials "$${TRIALS}"

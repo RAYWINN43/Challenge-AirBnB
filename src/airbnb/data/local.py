@@ -1,4 +1,10 @@
-"""Construire les tables du projet à partir des CSV de dataset, sans téléchargement."""
+"""Comparaisons de relevés à partir des CSV détaillés de dataset/ (Git LFS).
+
+Par défaut : rapports de l'application (dataset_quality.csv, date_comparisons.csv,
+dataset_manifest.csv). La couche Gold du modèle reste celle des 198 snapshots
+(make build) ; `--gold` la reconstruit à partir de ces seuls CSV (expérience
+comparée dans le rapport : moins de données, prédictions moins précises).
+"""
 from __future__ import annotations
 
 import hashlib
@@ -95,7 +101,12 @@ def process(job):
     return row, raw.set_index("id")[["price", "availability_30"]]
 
 
-def main():
+def main(argv: list[str] | None = None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--gold", action="store_true",
+                    help="reconstruire aussi la couche Gold à partir de ces CSV")
+    args = ap.parse_args(argv)
     cfg = load_config()
     folder = ROOT / cfg["data"]["dataset_dir"]
     local_dir = ROOT / cfg["data"]["silver_dir"] / "local"
@@ -117,13 +128,14 @@ def main():
         for a, b in combinations(sub.date, 2):
             pairs.append({"city": city, "start": a, "end": b,
                           **paired(indexed[city, a], indexed[city, b])})
-    holdout = cfg["data"]["holdout_from"]
-    for city in cfg["data"]["cities"]:
-        sub = catalog[(catalog.city == city) & (catalog.rows_silver > 0)]
-        if not (sub.date < holdout).any() or not (sub.date >= holdout).any():
-            raise ValueError(f"Historique et test temporel requis pour {city}")
-    build_gold(cfg, local_catalog=catalog)
-    catalog.to_csv(reports / "data_quality.csv", index=False)
+    if args.gold:
+        holdout = cfg["data"]["holdout_from"]
+        for city in cfg["data"]["cities"]:
+            sub = catalog[(catalog.city == city) & (catalog.rows_silver > 0)]
+            if not (sub.date < holdout).any() or not (sub.date >= holdout).any():
+                raise ValueError(f"Historique et test temporel requis pour {city}")
+        build_gold(cfg, local_catalog=catalog)
+    catalog.to_csv(reports / "dataset_quality.csv", index=False)
     pd.DataFrame(pairs).to_csv(reports / "date_comparisons.csv", index=False)
     catalog[["city", "date", "file", "bytes", "sha256"]].to_csv(
         reports / "dataset_manifest.csv", index=False)

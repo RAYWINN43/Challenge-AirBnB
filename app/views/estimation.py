@@ -1,4 +1,6 @@
 """Estimer le prix d'une nuitée pour un logement décrit dans le formulaire."""
+from datetime import date
+
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
@@ -61,8 +63,11 @@ with st.sidebar:
         with st.spinner("Lecture des dates de séjour…"):
             months = stay_months(ROOT / load_config()["data"]["dataset_dir"], city)
     except (OSError, ValueError):
-        st.warning("Lecture des CSV impossible. Vérifiez que la copie des fichiers est terminée.")
-        st.stop()
+        months = set()
+    if not months:  # CSV détaillés absents (ex. serveur sans Git LFS) : les 12 prochains mois
+        today = date.today()
+        months = {(today.year + (today.month - 1 + k) // 12, (today.month - 1 + k) % 12 + 1)
+                  for k in range(12)}
     stay = choose_stay(months)
     radius = st.select_slider("Rayon de comparaison (km)", options=[1, 2, 3, 5, 10, 20], value=3)
     with st.expander("Options avancées"):
