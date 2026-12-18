@@ -22,3 +22,4 @@ docs/*.tmp
 data/bronze/*.log
 ~$*
 slides/node_modules/
+slides/Challenge_Airbnb_IA_genere.pptx

@@ -1,4 +1,6 @@
-// Génère slides/Challenge_Airbnb_IA.pptx à partir des résultats réels du projet.
+// Génère une base de travail (slides/Challenge_Airbnb_IA_genere.pptx) à partir des résultats réels.
+// La présentation livrée, slides/Challenge_Airbnb_IA.pptx, est cette base retravaillée à la main :
+// ce script ne l'écrase jamais.
 //
 // Usage : cd slides && npm install && node build_deck.js   (ou : make slides)
 //
@@ -12,7 +14,7 @@ const path = require("path");
 const pptxgen = require("pptxgenjs");
 
 const ROOT = path.resolve(__dirname, "..");
-const OUT = path.join(__dirname, "Challenge_Airbnb_IA.pptx");
+const OUT = path.join(__dirname, "Challenge_Airbnb_IA_genere.pptx");
 
 // ------------------------------------------------------------------ données
 const readJSON = (p, fallback) => {

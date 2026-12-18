@@ -38,7 +38,7 @@ neighbourhoods:
 figures:          ## figures EDA + résultats pour les slides
 	$(PY) -m airbnb.reporting.figures
 
-slides: figures   ## présentation -> slides/Challenge_Airbnb_IA.pptx (Node.js requis)
+slides: figures   ## base de la présentation -> slides/Challenge_Airbnb_IA_genere.pptx (Node.js requis)
 	cd slides && npm install --silent && node build_deck.js
 
 all: data build train drift figures
